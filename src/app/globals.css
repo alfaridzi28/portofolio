@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --accent: 99 102 241; /* indigo-500 */
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  ::selection {
+    background-color: rgb(99 102 241 / 0.3);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  /* Tailwind v4: gunakan plain CSS, bukan @apply antar custom class */
+  .gradient-text {
+    background: linear-gradient(to right, #4f46e5, #9333ea, #db2777); /* 600 series */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .dark .gradient-text {
+    background: linear-gradient(to right, #818cf8, #c084fc, #f472b6); /* 400 series */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass {
+    background-color: rgb(15 23 42 / 0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgb(15 23 42 / 0.10);
+  }
+
+  .dark .glass {
+    background-color: rgb(255 255 255 / 0.05);
+    border: 1px solid rgb(255 255 255 / 0.10);
+  }
+
+  .section-title {
+    font-size: 1.875rem;  /* text-3xl */
+    font-weight: 700;     /* font-bold */
+    margin-bottom: 0.5rem; /* mb-2 */
+    background: linear-gradient(to right, #4f46e5, #9333ea, #db2777); /* 600 series */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .dark .section-title {
+    background: linear-gradient(to right, #818cf8, #c084fc, #f472b6); /* 400 series */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 }
