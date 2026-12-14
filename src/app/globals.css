@@ -1491,3 +1491,17 @@ dialog::backdrop {
     margin-top: 0;
   }
 }
+
+@media (max-width: 390px) and (max-height: 755px) {
+  .heroFoot {
+    margin-top: 56px;
+  }
+}
+@media (max-width: 740px) {
+  .machineWrap {
+    scroll-margin-top: 70px;
+  }
+  .picked h3 {
+    font-size: 20px;
+  }
+}

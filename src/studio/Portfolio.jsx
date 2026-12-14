@@ -377,7 +377,12 @@ function Skills({ modal, exploreCount }) {
               select={(id) => {
                 if (d.parts.some((x) => x.id === id)) {
                   if (window.matchMedia('(max-width:740px)').matches)
-                    model.current?.scrollIntoView({ block: 'start', behavior: calm ? 'instant' : 'smooth' })
+                    requestAnimationFrame(() =>
+                      model.current?.scrollIntoView({
+                        block: 'start',
+                        behavior: calm ? 'instant' : 'smooth',
+                      }),
+                    )
                   pointed(true)
                   select(id)
                 }

@@ -451,6 +451,17 @@ export default function Studio({ draft, published }) {
         .single()
       if (error) return notify('Penerbitan gagal. Periksa sesi dan versi terakhir sebelum mencoba lagi.')
       live.current = data.revision
+      const refreshed = await fetch('/admin/refresh', {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'X-Portfolio-Action': 'refresh' },
+      }).catch(() => null)
+      if (refreshed?.status !== 204)
+        return notify(
+          'Versi ' +
+            data.revision +
+            ' terbit. Halaman publik akan diperbarui otomatis setelah cache kedaluwarsa.',
+        )
       notify('Versi ' + data.revision + ' terbit. Buka situs untuk memeriksa.')
     } finally {
       lock(false)

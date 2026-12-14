@@ -1,7 +1,9 @@
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import Portfolio from '@/studio/Portfolio'
-export const dynamic = 'force-dynamic'
+// This route only uses the anonymous client and the live document.
+export const dynamic = 'force-static'
+export const revalidate = 60
 const getSite = cache(async () => {
   const db = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
