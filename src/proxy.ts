@@ -13,16 +13,14 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           supabaseResponse = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
+            supabaseResponse.cookies.set(name, value, options),
           )
         },
       },
-    }
+    },
   )
 
   // Refresh session — IMPORTANT: do NOT remove this
@@ -30,28 +28,9 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const isAdminRoute = request.nextUrl.pathname.startsWith('/admin')
-  const isLoginPage = request.nextUrl.pathname === '/admin/login'
-
-  // Unauthenticated user tries to access /admin → redirect to login
-  if (!user && isAdminRoute && !isLoginPage) {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = '/admin/login'
-    return NextResponse.redirect(redirectUrl)
-  }
-
-  // Authenticated user visits login page → redirect to dashboard
-  if (user && isLoginPage) {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = '/admin/dashboard'
-    return NextResponse.redirect(redirectUrl)
-  }
-
+  if (!user && request.nextUrl.pathname !== '/admin/login')
+    return NextResponse.redirect(new URL('/admin/login', request.url))
+  supabaseResponse.headers.set('Cache-Control', 'private, no-store')
   return supabaseResponse
 }
-
-export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
-}
+export const config = { matcher: ['/admin/:path*'] }
