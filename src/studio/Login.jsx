@@ -3,7 +3,7 @@ import { useState, useRef } from 'react'
 import { motion as M, AnimatePresence, MotionConfig } from 'motion/react'
 import { ArrowRight, ArrowLeft, Check, ShieldCheck, LoaderCircle, Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-export default function Login({ backup = false, done }) {
+export default function Login({ backup = false, done = () => {} }) {
   const [phase, set] = useState(backup ? 'pair' : 'login'),
     [code, enter] = useState(''),
     [factor, setFactor] = useState(''),

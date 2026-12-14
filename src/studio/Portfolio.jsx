@@ -937,7 +937,7 @@ export default function Portfolio({ data, updated, preview = false }) {
   function nav(isMobile) {
     const entries = (isMobile && d.mobile.length ? d.mobile : d.menu).map((m) => {
       const z = d.sections.find((x) => x.id === m.target)
-      return { ...m, label: t(m, 'label') || t(z, 'label'), Icon: icons[m.icon || m.target] || Layers }
+      return { ...m, label: t(m, 'label') || t(z, 'label'), Icon: icons[m.iconName || m.target] || Layers }
     })
     if (isMobile) entries.push({ target: 'search', Icon: Search, label: word('Cari', 'Search') })
     const list =
