@@ -906,6 +906,18 @@ footer.wrap {
   color: var(--muted);
   font-size: 13px;
 }
+/* The scroll lock follows the native dialog, including exit animations and unmounts. */
+html:has(.site dialog[open]),
+body:has(.site dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.machine,
+.machine canvas,
+.still,
+.pin {
+  touch-action: pan-y pinch-zoom;
+}
 dialog {
   width: min(650px, 92vw);
   margin: auto;
@@ -913,6 +925,23 @@ dialog {
   color: var(--ink);
   border: 0;
   overflow: visible;
+}
+dialog .panel {
+  max-height: min(85svh, calc(100dvh - env(safe-area-inset-top) - 14px));
+  overflow-wrap: anywhere;
+}
+dialog .panelTop {
+  position: sticky;
+  top: calc(-1 * clamp(20px, 3vw, 42px));
+  background: var(--pane);
+  z-index: 3;
+  padding: 10px 0;
+  margin-bottom: 15px;
+}
+dialog .panelTop button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
 }
 dialog::backdrop {
   background: #020b0fc4;
@@ -982,7 +1011,7 @@ dialog::backdrop {
   position: sticky;
 }
 .preview .bottom {
-  position: sticky;
+  position: fixed;
 }
 ::view-transition-new(root) {
   animation: reveal 0.42s both;

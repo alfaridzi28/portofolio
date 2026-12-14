@@ -3,17 +3,17 @@
 import { useTheme } from 'next-themes'
 import { useLang } from '@/components/Providers'
 import { Sun, Moon, Languages } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+const subscribe = () => () => {}
 
 export default function ThemeLangToggle() {
   const { theme, setTheme } = useTheme()
   const { lang, setLang } = useLang()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
   if (!mounted) return null
 
   return (

@@ -1,5 +1,7 @@
 'use client'
+import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import {
   DndContext,
   closestCenter,
@@ -174,14 +176,14 @@ function Gallery({ urls, change }) {
       <SortableContext items={items.map((x) => x.id)} strategy={verticalListSortingStrategy}>
         {items.map((x, i) => (
           <div className="galleryRow" key={x.id}>
-            {link(x.url) && <img loading="lazy" src={x.url} alt="" />}
+            {link(x.url) && <Image unoptimized width={48} height={40} loading="lazy" src={x.url} alt="" />}
             <Row
               item={x}
               label={'Gambar ' + (i + 1)}
               index={i}
               end={i === items.length - 1}
               shift={(j) => change(arrayMove(urls, i, j))}
-              choose={() => window.open(link(x.url), '_blank', 'noopener,noreferrer')}
+              choose={() => link(x.url) && window.open(link(x.url), '_blank', 'noopener,noreferrer')}
             />
             <button
               aria-label={'Keluarkan gambar ' + (i + 1)}
@@ -214,6 +216,13 @@ function Input({ field, item, doc, edit, group, notify }) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    if (
+      !file.size ||
+      !(k === 'cv'
+        ? file.type === 'application/pdf'
+        : ['image/png', 'image/webp', 'image/jpeg'].includes(file.type))
+    )
+      return notify('Pilih berkas yang sesuai dengan format unggahan.')
     if (file.size > 3 * 1024 * 1024) return notify('Ukuran maksimum 3 MB.')
     const id = crypto.randomUUID()
     const reader = new FileReader()
@@ -222,7 +231,7 @@ function Input({ field, item, doc, edit, group, notify }) {
         .from('portfolio_media')
         .insert({ id, mime: file.type, payload: String(reader.result).split(',')[1] })
       if (error) return notify('Unggahan gagal. Periksa format atau masuk kembali.')
-      edit(k, k === 'gallery' ? [...split(item[k]), '/media/' + id].join(',') : '/media/' + id)
+      edit(k, k === 'gallery' ? (old) => [...split(old), '/media/' + id].join(',') : '/media/' + id)
     }
     reader.onerror = () => notify('Berkas tidak terbaca.')
     reader.readAsDataURL(file)
@@ -302,11 +311,15 @@ function Input({ field, item, doc, edit, group, notify }) {
         </label>
       )}
       {url && item[k] && !link(item[k]) && <p role="alert">Gunakan tautan HTTPS.</p>}
-      {upload && k !== 'cv' && link(item[k]) && <img src={item[k]} className="thumb" alt="Pratinjau" />}
+      {upload && k !== 'cv' && k !== 'gallery' && link(item[k]) && (
+        <Image unoptimized width={220} height={150} src={item[k]} className="thumb" alt="Pratinjau" />
+      )}
     </div>
   )
 }
-function valid(d) {
+function validateDraft(doc, d) {
+  if (['menu', 'mobile'].some((k) => doc[k].some((x) => !x.archived && !x.draft && !x.target)))
+    return 'Pilih tujuan menu yang aktif.'
   const s = d.settings[0]
   if (!s.fullName?.trim() || !s.focus || !s.job || !s.email?.includes('@'))
     return 'Lengkapi profil dan email.'
@@ -330,7 +343,13 @@ function valid(d) {
         !x.title?.trim()
       )
         return 'Lengkapi judul di ' + warn
-      if (group === 'jobs' && (!x.start || (x.end && x.end < x.start))) return 'Periksa tanggal di ' + warn
+      if (
+        group === 'jobs' &&
+        (!x.start ||
+          !Number.isFinite(Date.parse(x.start)) ||
+          (x.end && (!Number.isFinite(Date.parse(x.end)) || x.end < x.start)))
+      )
+        return 'Periksa tanggal di ' + warn
       if (group === 'stats' && x.value && !/^\d{1,7}$/.test(x.value))
         return 'Gunakan bilangan bulat di ' + warn
       if (
@@ -340,7 +359,8 @@ function valid(d) {
         split(x.gallery).some((url) => !link(url))
       )
         return 'Periksa tautan di ' + warn
-      if (group === 'blocks' && !x.section && !(x.tool && x.step))
+      if (group === 'links' && !link(x.url)) return 'Lengkapi URL di ' + warn
+      if (group === 'blocks' && (x.tool || x.step ? !(x.tool && x.step) : !x.section))
         return 'Pilih halaman atau pasangan alat dan tahap AI.'
     }
   }
@@ -372,14 +392,20 @@ export default function Studio({ draft, published }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   function update(next) {
-    remember((stack) => [...stack.slice(-29), doc])
+    const previous = latest.current
+    remember((stack) => [...stack.slice(-29), previous])
     replace(next)
     latest.current = next
     notify('Perubahan belum disimpan')
   }
   function edit(k, v) {
     const current = latest.current
-    update({ ...current, [group]: current[group].map((x) => (x.id === item.id ? { ...x, [k]: v } : x)) })
+    update({
+      ...current,
+      [group]: current[group].map((x) =>
+        x.id === item.id ? { ...x, [k]: typeof v === 'function' ? v(x[k]) : v } : x,
+      ),
+    })
   }
   function reorder(from, to) {
     if (from !== to) update({ ...doc, [group]: arrayMove(list, from, to) })
@@ -387,7 +413,10 @@ export default function Studio({ draft, published }) {
   function save(body) {
     pending.current = pending.current
       .then(async () => {
-        if (saved.current === body) return true
+        if (saved.current === body) {
+          if (latest.current === body) notify('Draf tersimpan')
+          return true
+        }
         notify('Menyimpan…')
         const { data, error } = await db
           .from('portfolio_documents')
@@ -416,7 +445,7 @@ export default function Studio({ draft, published }) {
     saveRef.current = save
   })
   useEffect(() => {
-    if (saved.current === doc) return
+    // Queue undo even when it returns to the last saved version during an in-flight write.
     const timer = setTimeout(() => saveRef.current(doc), 900)
     const warn = (e) => {
       if (saved.current !== latest.current) {
@@ -431,12 +460,8 @@ export default function Studio({ draft, published }) {
     }
   }, [doc])
   async function publish() {
-    const output = show(doc),
-      error =
-        valid(output) ||
-        (['menu', 'mobile'].some((k) => doc[k].some((x) => !x.archived && !x.draft && !x.target))
-          ? 'Pilih tujuan menu yang aktif.'
-          : '')
+    const output = proposed,
+      error = validateDraft(doc, proposed)
     if (error) return notify(error)
     if (!confirm('Terbitkan perubahan yang aktif? Item bertanda Draf dan Arsip tidak akan tampil.')) return
     lock(true)
@@ -463,6 +488,8 @@ export default function Studio({ draft, published }) {
             ' terbit. Halaman publik akan diperbarui otomatis setelah cache kedaluwarsa.',
         )
       notify('Versi ' + data.revision + ' terbit. Buka situs untuk memeriksa.')
+    } catch {
+      notify('Koneksi terputus. Periksa versi terakhir sebelum mencoba lagi.')
     } finally {
       lock(false)
     }
@@ -478,7 +505,12 @@ export default function Studio({ draft, published }) {
     open('history')
   }
   async function restore(version) {
-    const { data } = await db.from('portfolio_history').select('body').eq('revision', version).single()
+    const { data, error } = await db
+      .from('portfolio_history')
+      .select('body')
+      .eq('revision', version)
+      .single()
+    if (error || !data) return notify('Versi ini belum dapat dibuka. Periksa koneksi lalu coba lagi.')
     if (
       data &&
       confirm(
@@ -526,9 +558,20 @@ export default function Studio({ draft, published }) {
   return (
     <div className="admin">
       <header className="adminTop">
-        <a href="/" className="mark">
+        <Link
+          href="/"
+          prefetch={false}
+          className="mark"
+          onNavigate={(e) => {
+            if (
+              saved.current !== latest.current &&
+              !confirm('Draf belum tersimpan. Tetap tinggalkan editor?')
+            )
+              e.preventDefault()
+          }}
+        >
           RAF<em>.</em>
-        </a>
+        </Link>
         <div className="adminTools">
           <button
             disabled={!undo.length || busy}
@@ -547,7 +590,7 @@ export default function Studio({ draft, published }) {
           </button>
           <button
             onClick={() => {
-              const issue = valid(proposed)
+              const issue = validateDraft(doc, proposed)
               if (issue) notify(issue)
               else open('preview')
             }}
@@ -589,7 +632,8 @@ export default function Studio({ draft, published }) {
             <button
               onClick={async () => {
                 if (await save(doc)) {
-                  await db.auth.signOut({ scope: 'local' })
+                  const { error } = await db.auth.signOut({ scope: 'local' })
+                  if (error) return notify('Gagal keluar. Periksa koneksi dan coba lagi.')
                   location.replace('/admin/login')
                 }
               }}

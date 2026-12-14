@@ -2,7 +2,6 @@
 
 import type { Profile } from '@/types'
 import { Mail } from 'lucide-react'
-import { useLang } from '@/components/Providers'
 
 interface Props {
   profile: Profile | null
@@ -32,8 +31,6 @@ function LinkedinIcon({ className }: { className?: string }) {
 }
 
 export default function Footer({ profile }: Props) {
-  const { t } = useLang()
-
   return (
     <footer className="py-12 px-6 border-t border-white/10 dark:border-white/10 border-slate-900/10">
       <div className="container mx-auto max-w-4xl flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-slate-500">

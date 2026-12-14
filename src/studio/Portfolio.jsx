@@ -1,8 +1,10 @@
 'use client'
+import Image from 'next/image'
 import {
   useState,
   useRef,
   useEffect,
+  useLayoutEffect,
   useSyncExternalStore,
   useMemo,
   useCallback,
@@ -118,44 +120,46 @@ function Hero({ go, modal, explore }) {
       return
     let done = false,
       ctx
-    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([{ gsap }, { ScrollTrigger }]) => {
-      if (done || !title.current) return
-      gsap.registerPlugin(ScrollTrigger)
-      ctx = gsap.context(() => {
-        const focusEl = title.current.querySelector('strong')
-        const portrait = new URL(s.avatar, location.origin).href
-        if (link(s.avatar))
-          gsap.set(focusEl, {
-            backgroundImage: 'linear-gradient(#08191955,#08191955),url("' + portrait + '")',
-            backgroundSize: 'cover',
-            backgroundPosition: '50% 40%',
-            backgroundClip: 'text',
-            webkitBackgroundClip: 'text',
-            color: 'var(--ink)',
+    Promise.all([import('gsap'), import('gsap/ScrollTrigger')])
+      .then(([{ gsap }, { ScrollTrigger }]) => {
+        if (done || !title.current) return
+        gsap.registerPlugin(ScrollTrigger)
+        ctx = gsap.context(() => {
+          const focusEl = title.current.querySelector('strong')
+          const portrait = new URL(s.avatar, location.origin).href
+          if (link(s.avatar))
+            gsap.set(focusEl, {
+              backgroundImage: 'linear-gradient(#08191955,#08191955),url("' + portrait + '")',
+              backgroundSize: 'cover',
+              backgroundPosition: '50% 40%',
+              backgroundClip: 'text',
+              webkitBackgroundClip: 'text',
+              color: 'var(--ink)',
+            })
+          gsap.to(focusEl, {
+            color: 'transparent',
+            scrollTrigger: {
+              trigger: title.current.closest('section'),
+              start: 'top -5%',
+              end: 'top -22%',
+              scrub: true,
+            },
           })
-        gsap.to(focusEl, {
-          color: 'transparent',
-          scrollTrigger: {
-            trigger: title.current.closest('section'),
-            start: 'top -5%',
-            end: 'top -22%',
-            scrub: true,
-          },
-        })
-        gsap.to(title.current, {
-          scale: 2.5,
-          opacity: 0,
-          transformOrigin: '40% 50%',
-          ease: 'none',
-          scrollTrigger: {
-            trigger: title.current.closest('section'),
-            start: 'top -16%',
-            end: 'bottom 23%',
-            scrub: true,
-          },
+          gsap.to(title.current, {
+            scale: 2.5,
+            opacity: 0,
+            transformOrigin: '40% 50%',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: title.current.closest('section'),
+              start: 'top -16%',
+              end: 'bottom 23%',
+              scrub: true,
+            },
+          })
         })
       })
-    })
+      .catch(() => ctx?.revert())
     return () => {
       done = true
       ctx?.revert()
@@ -466,7 +470,7 @@ function Skills({ modal, exploreCount }) {
       <div className="toolGrid">
         {tools.map((x) => (
           <M.button layout={!calm} transition={ease} key={x.id} onClick={() => modal({ type: 'skill', x })}>
-            {link(x.icon) && <img width="22" height="22" src={x.icon} alt="" />}
+            {link(x.icon) && <Image unoptimized width="22" height="22" src={x.icon} alt="" />}
             {x.title}
             <ArrowUpRight size={15} />
           </M.button>
@@ -573,8 +577,21 @@ function Work({ modal }) {
         initial={calm ? false : { opacity: 0, rotateY: 15 }}
         animate={{ opacity: 1, rotateY: 0 }}
       >
-        {link(x.cover) ? <img alt={t(x, 'alt')} src={x.cover} /> : <PanelTop size={80} />}
-        {link(x.phone) && <img className="phoneView" src={x.phone} alt={t(x, 'alt')} />}
+        {link(x.cover) ? (
+          <Image unoptimized width={960} height={580} alt={t(x, 'alt')} src={x.cover} />
+        ) : (
+          <PanelTop size={80} />
+        )}
+        {link(x.phone) && (
+          <Image
+            unoptimized
+            width={360}
+            height={780}
+            className="phoneView"
+            src={x.phone}
+            alt={t(x, 'alt')}
+          />
+        )}
       </M.div>
       <div>
         <span className="micro">
@@ -617,7 +634,7 @@ function Contact() {
       set(true)
       setTimeout(() => set(false), 2400)
     } catch {
-      location.href = 'mailto:' + s.email
+      window.location.assign('mailto:' + s.email)
     }
   }
   return (
@@ -729,7 +746,9 @@ function Blocks({ id }) {
       <article key={b.id} className="blockText">
         <h3>{t(b, 'title')}</h3>
         <p>{t(b, 'body')}</p>
-        {link(b.image) && <img loading="lazy" src={b.image} alt={t(b, 'alt')} />}
+        {link(b.image) && (
+          <Image unoptimized width={960} height={600} loading="lazy" src={b.image} alt={t(b, 'alt')} />
+        )}
         {link(b.url) && <a href={b.url}>{t(b, 'label') || b.url} ↗</a>}
       </article>
     ))
@@ -739,22 +758,18 @@ function Panel({ state, close, go, modal }) {
     { type, x, j } = state,
     ref = useRef(null),
     [query, search] = useState('')
-  useEffect(() => {
-    const node = ref.current,
-      old = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+  // One native dialog owns focus for the entire drill-down. Only its contents change.
+  useLayoutEffect(() => {
+    const node = ref.current
     node.showModal()
-    const before = history.state
-    history.pushState({ ...before, rafDialog: true }, '')
-    const back = () => close()
-    window.addEventListener('popstate', back)
-    return () => {
-      node.close()
-      document.body.style.overflow = old
-      window.removeEventListener('popstate', back)
-      if (history.state?.rafDialog) history.replaceState(before, '')
-    }
-  }, [close])
+    return () => node.close()
+  }, [])
+  useLayoutEffect(() => {
+    const panel = ref.current.querySelector('.panel')
+    panel.scrollTop = 0
+    const action = panel.querySelector('input[type=search]') || panel.querySelector('.panelTop button')
+    action?.focus({ preventScroll: true })
+  }, [state])
   const found = type === 'search' || type === 'more'
   const relates = type === 'skill' ? d.parts.filter((p) => split(p.tags).includes(x.title)) : []
   return (
@@ -770,6 +785,7 @@ function Panel({ state, close, go, modal }) {
       }}
     >
       <M.div
+        key={type + (x?.id || j?.id || '')}
         className="panel"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
@@ -779,7 +795,7 @@ function Panel({ state, close, go, modal }) {
           <span className="micro">
             {s.mark} / {found ? t(s, 'search') : s.fullName}
           </span>
-          <button autoFocus={!found} aria-label={word('Tutup', 'Close')} onClick={close}>
+          <button aria-label={word('Tutup', 'Close')} onClick={close}>
             <X />
           </button>
         </div>
@@ -795,7 +811,6 @@ function Panel({ state, close, go, modal }) {
                   else first?.focus()
                 }
               }}
-              autoFocus
               placeholder={t(s, 'search')}
               value={query}
               onChange={(e) => search(e.target.value)}
@@ -836,7 +851,7 @@ function Panel({ state, close, go, modal }) {
                       [
                         s.email,
                         () => {
-                          location.href = 'mailto:' + s.email
+                          window.location.assign('mailto:' + s.email)
                         },
                       ],
                     ]
@@ -916,7 +931,9 @@ function Panel({ state, close, go, modal }) {
         {type === 'work' && (
           <>
             <M.h2 layoutId={'title' + x.id}>{t(x, 'title')}</M.h2>
-            {link(x.phone) && <img loading="lazy" alt={t(x, 'alt')} src={x.phone} />}
+            {link(x.phone) && (
+              <Image unoptimized width={390} height={844} loading="lazy" alt={t(x, 'alt')} src={x.phone} />
+            )}
             {link(x.cover) && <M.img layoutId={'work' + x.id} src={x.cover} alt={t(x, 'alt')} />}
             <p>{t(x, 'body')}</p>
             <Tags items={split(x.tags)} />
@@ -938,7 +955,15 @@ function Panel({ state, close, go, modal }) {
             {split(x.gallery)
               .filter(link)
               .map((src, i) => (
-                <img key={i} loading="lazy" src={src} alt={t(x, 'alt')} />
+                <Image
+                  unoptimized
+                  width={960}
+                  height={600}
+                  key={i}
+                  loading="lazy"
+                  src={src}
+                  alt={t(x, 'alt')}
+                />
               ))}
             {link(x.video) && <video controls playsInline preload="none" src={x.video} />}
             <div className="actions">
@@ -994,7 +1019,7 @@ export default function Portfolio({ data, updated, preview = false }) {
     { resolvedTheme, setTheme } = useTheme(),
     [lang, language] = useState('id'),
     [active, setActive] = useState('home'),
-    [dialog, modal] = useState(null),
+    [dialog, setDialog] = useState(null),
     [exploreCount, exploreAgain] = useState(0),
     [offline, off] = useState(false),
     [reconnected, reconnect] = useState(false),
@@ -1019,9 +1044,42 @@ export default function Portfolio({ data, updated, preview = false }) {
           timeZone: 'UTC',
         })
       : ''
-  const close = useCallback(() => modal(null), [])
-  const go = (id) => {
-    modal(null)
+  const destination = useRef(null)
+  const closing = useRef(false)
+  const modal = useCallback((next) => {
+    if (closing.current) return
+    if (!history.state?.rafDialog) {
+      try {
+        history.pushState({ rafDialog: true }, '')
+      } catch {
+        /* Native close still works without history. */
+      }
+    }
+    setDialog(next)
+  }, [])
+  const close = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
+    if (history.state?.rafDialog) {
+      try {
+        history.back()
+      } catch {
+        /* The dialog can still be dismissed. */
+      }
+    }
+    setDialog(null)
+  }, [])
+  useEffect(() => {
+    // A reload can restore the marker without restoring React state.
+    if (history.state?.rafDialog) history.replaceState(null, '')
+    const back = () => {
+      if (history.state?.rafDialog) history.replaceState(null, '')
+      setDialog(null)
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+  function navigate(id) {
     requestAnimationFrame(() => {
       const target = root.current?.querySelector('[data-section="' + CSS.escape(id) + '"]')
       if (target) {
@@ -1031,8 +1089,24 @@ export default function Portfolio({ data, updated, preview = false }) {
       }
     })
   }
+  function go(id) {
+    if (!dialog) return navigate(id)
+    destination.current = id
+    close()
+  }
+  function exited() {
+    closing.current = false
+    const id = destination.current
+    destination.current = null
+    if (id) navigate(id)
+  }
   useEffect(() => {
-    const initialLanguage = localStorage.getItem('app_lang') === 'en' ? 'en' : 'id'
+    let initialLanguage = 'id'
+    try {
+      if (localStorage.getItem('app_lang') === 'en') initialLanguage = 'en'
+    } catch {
+      /* storage disabled */
+    }
     language(initialLanguage)
     if (!preview) document.documentElement.lang = initialLanguage
     const status = (event) => {
@@ -1045,41 +1119,65 @@ export default function Portfolio({ data, updated, preview = false }) {
     const cmd = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        modal((v) => (v ? null : { type: 'search' }))
+        if (root.current?.querySelector('dialog[open]')) close()
+        else modal({ type: 'search' })
       }
     }
     document.addEventListener('keydown', cmd)
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.dataset.section)
-      },
-      { rootMargin: '-15% 0% -55% 0%' },
-    )
-    root.current.querySelectorAll('[data-section]').forEach((el) => io.observe(el))
+    // Measure the active band in pixels. IntersectionObserver percentage margins
+    // use width, which collapses the band on landscape screens.
+    const sections = root.current.querySelectorAll('[data-section]')
+    let io
+    const track = () => {
+      io?.disconnect()
+      const screenHeight = window.innerHeight
+      const offset = Math.floor(screenHeight * 0.25)
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) if (e.isIntersecting) setActive(e.target.dataset.section)
+        },
+        { rootMargin: '-' + offset + 'px 0px -' + Math.max(0, screenHeight - offset - 2) + 'px 0px' },
+      )
+      sections.forEach((el) => io.observe(el))
+    }
+    track()
+    window.addEventListener('resize', track)
+    const registrationEvents = new AbortController()
     if (!preview && 'serviceWorker' in navigator)
       navigator.serviceWorker
         .register('/sw.js', { updateViaCache: 'none' })
         .then((r) => {
+          if (registrationEvents.signal.aborted) return
           navigator.serviceWorker.ready.then(({ active }) => {
             const urls = performance.getEntriesByType('resource').map((entry) => entry.name)
             active?.postMessage({ type: 'public-shell', urls })
           })
           if (r.waiting) install(r.waiting)
-          r.addEventListener('updatefound', () => {
-            const sw = r.installing
-            sw?.addEventListener('statechange', () => {
-              if (sw.state === 'installed' && navigator.serviceWorker.controller) install(sw)
-            })
-          })
+          r.addEventListener(
+            'updatefound',
+            () => {
+              const sw = r.installing
+              sw?.addEventListener(
+                'statechange',
+                () => {
+                  if (sw.state === 'installed' && navigator.serviceWorker.controller) install(sw)
+                },
+                { signal: registrationEvents.signal },
+              )
+            },
+            { signal: registrationEvents.signal },
+          )
         })
         .catch(() => {})
     return () => {
+      registrationEvents.abort()
       document.removeEventListener('keydown', cmd)
       io.disconnect()
+      window.removeEventListener('resize', track)
       window.removeEventListener('online', status)
       window.removeEventListener('offline', status)
     }
-  }, [preview, d])
+  }, [preview, d, close, modal])
   function nav(isMobile) {
     const entries = (isMobile && d.mobile.length ? d.mobile : d.menu).map((m) => {
       const z = d.sections.find((x) => x.id === m.target)
@@ -1096,10 +1194,7 @@ export default function Portfolio({ data, updated, preview = false }) {
     return (
       <nav className={isMobile ? 'bottom glass' : 'desktop glass'}>
         {list.map(({ target, label, Icon }, i) => {
-          const on =
-            target === active ||
-            ((target === 'more' || (i === 0 && !list.some((m) => m.target === 'more'))) &&
-              !list.some((m) => m.target === active))
+          const on = target === active || (target === 'more' && !list.some((m) => m.target === active))
           return (
             <M.button
               layout={!calm}
@@ -1154,7 +1249,11 @@ export default function Portfolio({ data, updated, preview = false }) {
                     const next = en ? 'id' : 'en'
                     language(next)
                     if (!preview) {
-                      localStorage.setItem('app_lang', next)
+                      try {
+                        localStorage.setItem('app_lang', next)
+                      } catch {
+                        /* session-only preference */
+                      }
                       document.documentElement.lang = next
                     }
                   }}
@@ -1241,16 +1340,8 @@ export default function Portfolio({ data, updated, preview = false }) {
               ↑ {t(s, 'toTop') || word('Ke atas', 'Back to top')}
             </button>
           </footer>
-          <AnimatePresence>
-            {dialog && (
-              <Panel
-                key={dialog.type + (dialog.x?.id || '')}
-                state={dialog}
-                close={close}
-                modal={modal}
-                go={go}
-              />
-            )}
+          <AnimatePresence onExitComplete={exited}>
+            {dialog && <Panel key="details" state={dialog} close={close} modal={modal} go={go} />}
           </AnimatePresence>
         </div>
       </MotionConfig>

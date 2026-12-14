@@ -1,24 +1,25 @@
 'use client'
-import { useRef, useState, useEffect, useLayoutEffect } from 'react'
+import { useId, useRef, useState, useEffect, useLayoutEffect } from 'react'
 
 export const ids = ['screen', 'keys', 'cpu', 'disk', 'wifi', 'board', 'shell']
 function Still({ open, active, select, labels }) {
+  const id = useId()
   return (
     <svg className="still" viewBox="0 0 540 480" aria-hidden="true">
       <defs>
-        <linearGradient id="metal">
+        <linearGradient id={id + '-metal'}>
           <stop stopColor="#72838b" />
           <stop offset=".35" stopColor="#dce4e5" />
           <stop offset="1" stopColor="#65787e" />
         </linearGradient>
-        <pattern id="keys" width="23" height="15" patternUnits="userSpaceOnUse">
+        <pattern id={id + '-keys'} width="23" height="15" patternUnits="userSpaceOnUse">
           <rect width="21" height="13" rx="3" fill="#14222a" />
         </pattern>
       </defs>
       {[6, 5, 4, 3, 2, 1, 0].map((i) => (
         <g
           key={i}
-          onClick={() => select?.(ids[i])}
+          onClick={() => open && select?.(ids[i])}
           style={{
             transform: 'translateY(' + (open ? [-95, -45, 10, 10, 10, 65, 120][i] : 0) + 'px)',
             opacity: active && active !== ids[i] ? 0.55 : 1,
@@ -55,8 +56,8 @@ function Still({ open, active, select, labels }) {
             <g transform="matrix(1 .09 -.66 .36 124 299)">
               {i === 1 && (
                 <>
-                  <rect width="315" height="161" rx="10" fill="url(#metal)" stroke="#ebffff" />
-                  <rect x="13" y="8" width="288" height="91" fill="url(#keys)" />
+                  <rect width="315" height="161" rx="10" fill={'url(#' + id + '-metal)'} stroke="#ebffff" />
+                  <rect x="13" y="8" width="288" height="91" fill={'url(#' + id + '-keys)'} />
                   <rect x="109" y="103" width="98" height="52" rx="6" fill="#85939b" />
                 </>
               )}
@@ -136,7 +137,7 @@ export default function Machine({
       {open &&
         ids.map((id, i) => (
           <button
-            key={id}
+            key={id + (fallback || lightweight ? '-flat' : '-3d')}
             data-part={id}
             hidden={!available.includes(id)}
             aria-label={labels[i]}

@@ -1,4 +1,4 @@
-const VERSION = 'raf-public-v2-2'
+const VERSION = 'raf-public-v2-3'
 self.addEventListener('install', (e) =>
   e.waitUntil(
     caches.open(VERSION).then((c) => c.addAll(['/offline.html', '/app-icon/192', '/app-icon/512'])),
@@ -65,7 +65,8 @@ self.addEventListener('fetch', (e) => {
   if (!home && !asset) return
   e.respondWith(
     (async () => {
-      const c = await caches.open(VERSION)
+      const c = await caches.open(VERSION).catch(() => null)
+      if (!c) return fetch(r)
       if (asset) {
         const saved = await c.match(r)
         if (saved) return saved

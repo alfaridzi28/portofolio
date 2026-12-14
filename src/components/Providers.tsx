@@ -1,7 +1,7 @@
 'use client'
 
 import { ThemeProvider } from 'next-themes'
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 type Language = 'id' | 'en'
 
@@ -23,7 +23,7 @@ const DICT = {
     nav_exp: 'Pengalaman',
     nav_edu: 'Pendidikan',
     nav_skill: 'Keahlian',
-    footer_desc: 'Data tidak tersedia.'
+    footer_desc: 'Data tidak tersedia.',
   },
   en: {
     hero_available: 'Available for new opportunities',
@@ -42,8 +42,8 @@ const DICT = {
     nav_exp: 'Experience',
     nav_edu: 'Education',
     nav_skill: 'Skills',
-    footer_desc: 'Data unavailable.'
-  }
+    footer_desc: 'Data unavailable.',
+  },
 }
 
 interface LangContextProps {
@@ -58,45 +58,36 @@ const LangContext = createContext<LangContextProps>({
   t: (key) => DICT.id[key],
 })
 
+function subscribe(listener: () => void) {
+  window.addEventListener('storage', listener)
+  window.addEventListener('languagechange', listener)
+  return () => {
+    window.removeEventListener('storage', listener)
+    window.removeEventListener('languagechange', listener)
+  }
+}
+function readLanguage(): Language {
+  try {
+    return localStorage.getItem('app_lang') === 'en' ? 'en' : 'id'
+  } catch {
+    return 'id'
+  }
+}
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Language>('id')
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-    const savedLang = localStorage.getItem('app_lang') as Language
-    if (savedLang && (savedLang === 'id' || savedLang === 'en')) {
-      setLangState(savedLang)
+  const lang = useSyncExternalStore<Language>(subscribe, readLanguage, () => 'id')
+  function setLang(next: Language) {
+    try {
+      localStorage.setItem('app_lang', next)
+    } catch {
+      return
     }
-  }, [])
-
-  const setLang = (newLang: Language) => {
-    setLangState(newLang)
-    localStorage.setItem('app_lang', newLang)
+    window.dispatchEvent(new Event('languagechange'))
   }
-
-  const t = (key: keyof typeof DICT.id) => {
-    return DICT[lang][key] || key
-  }
-
-  // Prevent hydration mismatch
-  if (!mounted) {
-    return (
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
-        <LangContext.Provider value={{ lang: 'id', setLang, t: (k) => DICT.id[k] }}>
-          {children}
-        </LangContext.Provider>
-      </ThemeProvider>
-    )
-  }
-
+  const t = (key: keyof typeof DICT.id) => DICT[lang][key] || key
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
-      <LangContext.Provider value={{ lang, setLang, t }}>
-        {children}
-      </LangContext.Provider>
+      <LangContext.Provider value={{ lang, setLang, t }}>{children}</LangContext.Provider>
     </ThemeProvider>
   )
 }
-
 export const useLang = () => useContext(LangContext)
