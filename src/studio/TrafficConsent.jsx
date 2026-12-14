@@ -31,9 +31,12 @@ export default function TrafficConsent({ active, word, hidden }) {
       visit.current = null
     }
     function sync(e) {
-      if (!e.key || e.key === key) init()
+      if (!e.key || e.key === key) {
+        clearTimeout(timer)
+        init()
+      }
     }
-    const timer = setTimeout(init, 1000)
+    const timer = setTimeout(init, 30)
     window.addEventListener('storage', sync)
     return () => {
       clearTimeout(timer)
@@ -52,15 +55,20 @@ export default function TrafficConsent({ active, word, hidden }) {
   }
   useEffect(() => {
     if (!choice?.id || blocked) return
-    const expiry = setTimeout(
-      () => {
-        visit.current = null
-        setChoice(null)
-        setOpen(true)
-        current()
-      },
-      Math.max(0, choice.until - Date.now()),
-    )
+    let expiry
+    function check() {
+      const remaining = choice.until - Date.now()
+      if (remaining > 0) {
+        // Browser timeouts use signed 32-bit milliseconds. A 30-day delay would overflow.
+        expiry = setTimeout(check, Math.min(remaining, 86400000))
+        return
+      }
+      visit.current = null
+      setChoice(null)
+      setOpen(true)
+      current()
+    }
+    expiry = setTimeout(check, 0)
     return () => clearTimeout(expiry)
   }, [choice, blocked])
   useEffect(() => {

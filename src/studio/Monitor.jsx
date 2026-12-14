@@ -12,6 +12,13 @@ export default function Monitor() {
       request,
       disposed = false
     const connection = navigator.connection
+    let saveData = !!connection?.saveData
+    function changed() {
+      if (saveData !== !!connection?.saveData) {
+        saveData = !!connection?.saveData
+        sync()
+      }
+    }
     function cancel() {
       clearTimeout(timer)
       request?.abort()
@@ -37,6 +44,8 @@ export default function Monitor() {
           redirect: 'error',
         })
         if ([401, 403].includes(response.status)) {
+          disposed = true
+          work(false)
           report('Sesi selesai. Silakan masuk lagi.')
           return
         }
@@ -78,7 +87,7 @@ export default function Monitor() {
     document.addEventListener('visibilitychange', sync)
     window.addEventListener('offline', sync)
     window.addEventListener('online', sync)
-    connection?.addEventListener?.('change', sync)
+    connection?.addEventListener?.('change', changed)
     sync()
     return () => {
       disposed = true
@@ -86,7 +95,7 @@ export default function Monitor() {
       document.removeEventListener('visibilitychange', sync)
       window.removeEventListener('offline', sync)
       window.removeEventListener('online', sync)
-      connection?.removeEventListener?.('change', sync)
+      connection?.removeEventListener?.('change', changed)
     }
   }, [paused])
   async function clean() {

@@ -21,6 +21,12 @@ def check(page, url, engine):
     page.wait_for_function("document.readyState === 'complete'")
     page.wait_for_timeout(600)
 
+    privacy = loc(".visitChoice")
+    if privacy.count():
+        privacy.locator(".visitBtns button").first.tap()
+        expect(privacy).to_have_count(0)
+        print("PASS: decline statistics", flush=True)
+
     def unlocked():
         expect(loc("dialog[open]")).to_have_count(0)
         assert page.evaluate(
@@ -159,6 +165,11 @@ def check(page, url, engine):
         flush=True,
     )
     if "localhost" not in url:
+        for path in ["dashboard", "dokumentasi", "koneksi", "akun", "trafik"]:
+            res = page.request.get(url + "admin/" + path, max_redirects=0)
+            assert res.status in (302, 303, 307, 308), (path, res.status)
+            assert res.headers["location"].endswith("/admin/login")
+        assert page.request.get(url+"admin/ukur",max_redirects=0).status in (401,403)
         page.goto(url + "admin/dashboard", wait_until="domcontentloaded", timeout=70000)
         expect(page).to_have_url(url + "admin/login")
         expect(loc("input[type=password]")).to_be_visible()
