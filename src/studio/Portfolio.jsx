@@ -21,6 +21,7 @@ import {
   UserRound,
   X,
   Ellipsis,
+  GraduationCap,
   Sparkles,
   Plus,
   Minus,
