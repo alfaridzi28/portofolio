@@ -73,7 +73,7 @@ export function mount(el, config, ready, fail) {
     group.add(part)
     part.userData = {
       y: [0.035, 0, -0.055, -0.06, -0.055, -0.093, -0.16][i],
-      offset: [1.08, 0.62, -0.08, -0.08, -0.08, -0.8, -1.45][i],
+      offset: [1.05, 0.68, -0.21, -0.21, -0.21, -1.03, -1.68][i],
     }
     return part
   })
@@ -163,7 +163,7 @@ export function mount(el, config, ready, fail) {
     if (!w || !h) return
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 550 ? 1.45 : 1.8))
     renderer.setSize(w, h, false)
-    const width = Math.max(5.85, ((config.current.open ? 6.7 : 4.7) * w) / h)
+    const width = Math.max(5.85, ((config.current.open ? 7.3 : 5.02) * w) / h)
     camera.left = -width / 2
     camera.right = width / 2
     camera.top = (width * h) / w / 2
@@ -177,6 +177,23 @@ export function mount(el, config, ready, fail) {
   function render(now) {
     anim = 0
     const { open, active, pose } = config.current
+    const selected = open ? ids.indexOf(active) : -1
+    if (group.userData.selected !== selected) {
+      group.userData.selected = selected
+      parts.forEach((part, i) =>
+        part.traverse((obj) => {
+          if (!obj.isMesh) return
+          if (!obj.userData.isolated) {
+            obj.material = obj.material.clone()
+            obj.userData.isolated = true
+          }
+          if (obj.material.emissive) obj.material.emissive.set(i === selected ? 0x143b2c : 0)
+          obj.material.color
+            .copy((obj.userData.original ??= obj.material.color.clone()))
+            .multiplyScalar(selected < 0 || i === selected ? 1 : 0.62)
+        }),
+      )
+    }
     const dt = Math.min(60, now - last || 16)
     last = now
     let moving = false
@@ -196,11 +213,11 @@ export function mount(el, config, ready, fail) {
     progress += (+open - progress) * (1 - Math.exp(-dt / 120))
     if (Math.abs(progress - +open) > 0.001) moving = true
     change(group.rotation, 'y', -0.48 + mx * 0.34 + progress * 0.15 + (pose || 0) * 0.15)
-    change(group.rotation, 'x', 0.048 + my * 0.14 + progress * 0.09)
-    group.position.y = -1.12 + progress * 0.26
+    change(group.rotation, 'x', 0.048 + my * 0.11 - progress * 0.27)
+    group.position.y = -1.12 + progress * 0.15
     group.position.x = -0.07
     parts.forEach((p, i) => {
-      p.position.y = p.userData.y + p.userData.offset * progress
+      p.position.y = p.userData.y + p.userData.offset * progress + (active === ids[i] ? 0.12 * progress : 0)
       change(p.scale, 'x', open && ids[i] === active && i > 1 && i < 5 ? 1.18 : 1)
       p.scale.z = p.scale.x
     })
@@ -211,12 +228,12 @@ export function mount(el, config, ready, fail) {
         vector.set(
           ...[
             [0.05, 1.35, 0],
-            [0.7, 0, 0.29],
+            [0.55, 0, -0.38],
             [0, 0.14, 0],
             [0, 0.03, 0],
             [0, 0.03, 0],
-            [-0.74, 0, 0.53],
-            [0.34, 0, 0.92],
+            [-0.84, 0, 0.15],
+            [0.6, 0, 0.6],
           ][i],
         )
         p.localToWorld(vector)
@@ -274,6 +291,7 @@ export function mount(el, config, ready, fail) {
       o.material.dispose()
       o.geometry.dispose()
     })
+    Object.values(mats).forEach((m) => m.dispose())
     caps.dispose()
     tex.dispose()
     renderer.dispose()

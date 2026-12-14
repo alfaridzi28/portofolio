@@ -39,7 +39,7 @@ import Portfolio from './Portfolio'
 const groups = {
   settings: [
     'Profil & tampilan',
-    'fullName focus mark job email avatar cv languages effect intro* headline* about* bio* roles* cta* quick* talk* contact* aiIntro* search* empty* offline* footer* seo* summary* og',
+    'fullName focus mark job email avatar cv languages effect intro* headline* about* bio* roles* cta* quick* talk* contact* aiIntro* search* empty* offline* footer* seo* summary* og explore* assemble* explode* listView* cardsView* readMore* study* toTop*',
   ],
   sections: ['Susunan halaman', 'label* title* body*'],
   menu: ['Menu desktop', 'target label* iconName'],
@@ -52,13 +52,24 @@ const groups = {
   steps: ['Tahapan AI', 'title* body*'],
   projects: [
     'Karya',
-    'title* body* cover alt* problem* role* solution* result* tags gallery video url github',
+    'title* body* cover phone alt* problem* role* solution* result* tags gallery video url github',
   ],
   blocks: ['Blok & contoh AI', 'section tool step title* body* image alt* label* url'],
   edu: ['Pendidikan & sertifikat', 'title* role* start end body*'],
   links: ['Tautan kontak', 'title url'],
 }
 const names = {
+  ...{
+    explore: 'Jelajahi keahlian',
+    assemble: 'Rakit kembali',
+    explode: 'Bongkar laptop',
+    listView: 'Lihat daftar',
+    cardsView: 'Tumpukan kartu',
+    readMore: 'Baca selengkapnya',
+    study: 'Baca studi kasus',
+    toTop: 'Ke atas',
+  },
+  phone: 'Gambar versi ponsel',
   fullName: 'Nama lengkap',
   focus: 'Nama yang disorot',
   job: 'Jabatan',
@@ -139,6 +150,51 @@ function Row({ item, chosen, choose, shift, index, end, label }) {
     </div>
   )
 }
+function Gallery({ urls, change }) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const items = urls.map((url, i) => ({ id: 'image-' + i, url }))
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={({ active, over }) => {
+        if (over)
+          change(
+            arrayMove(
+              urls,
+              items.findIndex((x) => x.id === active.id),
+              items.findIndex((x) => x.id === over.id),
+            ),
+          )
+      }}
+    >
+      <SortableContext items={items.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+        {items.map((x, i) => (
+          <div className="galleryRow" key={x.id}>
+            {link(x.url) && <img loading="lazy" src={x.url} alt="" />}
+            <Row
+              item={x}
+              label={'Gambar ' + (i + 1)}
+              index={i}
+              end={i === items.length - 1}
+              shift={(j) => change(arrayMove(urls, i, j))}
+              choose={() => window.open(link(x.url), '_blank', 'noopener,noreferrer')}
+            />
+            <button
+              aria-label={'Keluarkan gambar ' + (i + 1)}
+              onClick={() => change(urls.filter((_, index) => index !== i))}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+      </SortableContext>
+    </DndContext>
+  )
+}
 function Input({ field, item, doc, edit, group, notify }) {
   const k = field.replace('*', ''),
     multi = field.endsWith('*')
@@ -150,8 +206,10 @@ function Input({ field, item, doc, edit, group, notify }) {
     iconName: ['home', 'career', 'skills', 'projects', 'contact', 'about', 'education', 'ai'],
     effect: ['auto', 'flat', 'off'],
   }[k]
-  const url = ['image', 'cv', 'icon', 'cover', 'url', 'video', 'github', 'avatar', 'og'].includes(k)
-  const upload = ['image', 'cv', 'icon', 'cover', 'gallery', 'avatar'].includes(k)
+  const url = ['image', 'cv', 'icon', 'cover', 'phone', 'url', 'video', 'github', 'avatar', 'og'].includes(
+    k,
+  )
+  const upload = ['image', 'cv', 'icon', 'cover', 'phone', 'gallery', 'avatar'].includes(k)
   async function media(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -229,6 +287,9 @@ function Input({ field, item, doc, edit, group, notify }) {
           </label>
         )
       })}
+      {k === 'gallery' && split(item[k]).length > 0 && (
+        <Gallery urls={split(item[k])} change={(values) => edit(k, values.join(','))} />
+      )}
       {upload && (
         <label className="upload">
           <Upload size={14} /> Unggah {k === 'cv' ? 'PDF' : 'gambar'} · maks. 3 MB
@@ -273,7 +334,7 @@ function valid(d) {
       if (group === 'stats' && x.value && !/^\d{1,7}$/.test(x.value))
         return 'Gunakan bilangan bulat di ' + warn
       if (
-        ['url', 'github', 'icon', 'image', 'cover', 'video', 'avatar', 'cv', 'og'].some(
+        ['url', 'github', 'icon', 'image', 'cover', 'phone', 'video', 'avatar', 'cv', 'og'].some(
           (k) => x[k] && !link(x[k]),
         ) ||
         split(x.gallery).some((url) => !link(url))
@@ -302,6 +363,8 @@ export default function Studio({ draft, published }) {
     saved = useRef(draft.body),
     pending = useRef(Promise.resolve(true)),
     latest = useRef(doc)
+  const proposed = show(doc),
+    navigation = group === 'mobile' && proposed.mobile.length ? proposed.mobile : proposed.menu
   const list = doc[group],
     item = list.find((x) => x.id === id) || list[0]
   const sensors = useSensors(
@@ -369,7 +432,11 @@ export default function Studio({ draft, published }) {
   }, [doc])
   async function publish() {
     const output = show(doc),
-      error = valid(output)
+      error =
+        valid(output) ||
+        (['menu', 'mobile'].some((k) => doc[k].some((x) => !x.archived && !x.draft && !x.target))
+          ? 'Pilih tujuan menu yang aktif.'
+          : '')
     if (error) return notify(error)
     if (!confirm('Terbitkan perubahan yang aktif? Item bertanda Draf dan Arsip tidak akan tampil.')) return
     lock(true)
@@ -441,7 +508,7 @@ export default function Studio({ draft, published }) {
         <button className="primary endPreview" onClick={back}>
           Kembali ke editor
         </button>
-        <Portfolio data={doc} preview />
+        <Portfolio data={proposed} preview />
       </>
     )
 
@@ -467,7 +534,13 @@ export default function Studio({ draft, published }) {
           <button onClick={() => save(doc)}>
             <Check /> Simpan
           </button>
-          <button onClick={() => open('preview')}>
+          <button
+            onClick={() => {
+              const issue = valid(proposed)
+              if (issue) notify(issue)
+              else open('preview')
+            }}
+          >
             <Eye /> Pratinjau
           </button>
           <button className="primary" disabled={busy} onClick={publish}>
@@ -552,6 +625,16 @@ export default function Studio({ draft, published }) {
                   'Tambahkan karya saat siap. Kosongkan URL privat. Pilih Aktif lalu Terbitkan untuk menampilkan karya.',
               }[group] || 'Simpan sebagai draf, periksa pratinjau, lalu terbitkan perubahan.'}
             </p>
+            {['menu', 'mobile'].includes(group) && (
+              <div className="menuPreview">
+                <span className="micro">Urutan saat terbit</span>
+                {navigation.map((x, i) => (
+                  <span key={x.id}>
+                    {x.label || doc.sections.find((y) => y.id === x.target)?.label || 'Menu ' + (i + 1)}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="editGrid">
               {group !== 'settings' && (
                 <div className="sortable">

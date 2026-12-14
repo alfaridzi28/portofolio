@@ -75,7 +75,7 @@ function Rolling({ value }) {
 function years(jobs) {
   let till = 0,
     total = 0
-  for (const j of jobs.slice().sort((a, b) => a.start.localeCompare(b.start))) {
+  for (const j of jobs.slice().sort((a, b) => String(a.start).localeCompare(String(b.start)))) {
     const start = Date.parse(j.start),
       end = j.end ? Date.parse(j.end) + 86400000 : Date.now()
     if (!isFinite(start + end)) continue
@@ -84,7 +84,7 @@ function years(jobs) {
   }
   return Math.floor(total / 31557600000)
 }
-function Hero({ go, modal }) {
+function Hero({ go, modal, explore }) {
   const { s, t, d, calm, word } = useText(),
     roles = split(t(s, 'roles')),
     [index, change] = useState(0)
@@ -95,13 +95,38 @@ function Hero({ go, modal }) {
   const [hover, move] = useState(-1)
   const title = useRef(null)
   useEffect(() => {
-    if (calm || !d.sections.some((x) => x.id === 'about') || !s.avatar) return
+    if (
+      calm ||
+      d.sections[d.sections.findIndex((x) => x.id === 'home') + 1]?.id !== 'about' ||
+      !link(s.avatar)
+    )
+      return
     let done = false,
       ctx
     Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([{ gsap }, { ScrollTrigger }]) => {
       if (done || !title.current) return
       gsap.registerPlugin(ScrollTrigger)
       ctx = gsap.context(() => {
+        const focusEl = title.current.querySelector('strong')
+        const portrait = new URL(s.avatar, location.origin).href
+        if (link(s.avatar))
+          gsap.set(focusEl, {
+            backgroundImage: 'linear-gradient(#08191955,#08191955),url("' + portrait + '")',
+            backgroundSize: 'cover',
+            backgroundPosition: '50% 40%',
+            backgroundClip: 'text',
+            webkitBackgroundClip: 'text',
+            color: 'var(--ink)',
+          })
+        gsap.to(focusEl, {
+          color: 'transparent',
+          scrollTrigger: {
+            trigger: title.current.closest('section'),
+            start: 'top -5%',
+            end: 'top -22%',
+            scrub: true,
+          },
+        })
         gsap.to(title.current, {
           scale: 2.5,
           opacity: 0,
@@ -139,6 +164,7 @@ function Hero({ go, modal }) {
                 }}
                 animate={{
                   y: hover === i ? -4 : 0,
+                  x: hover < 0 ? 0 : hover === i + 1 ? 1.8 : hover === i - 1 ? -1.8 : 0,
                   scale: hover === i ? 1.035 : 1,
                   fontWeight: hover === i ? 820 : 670,
                 }}
@@ -182,11 +208,13 @@ function Hero({ go, modal }) {
         <div className="orbits" />
         <span className="micro modelTag">01 / {word('SISTEM', 'SYSTEM')}</span>
         <Machine lightweight={calm || s.effect === 'flat'} />
-        <button className="machineLink" onClick={() => go('skills')}>
-          <Boxes size={16} />
-          {word('Jelajahi keahlian', 'Explore skills')}
-          <ArrowUpRight size={15} />
-        </button>
+        {d.parts.length > 0 && (
+          <button className="machineLink" onClick={explore}>
+            <Boxes size={16} />
+            {t(s, 'explore') || word('Jelajahi keahlian', 'Explore skills')}
+            <ArrowUpRight size={15} />
+          </button>
+        )}
       </div>
       <div className="heroFoot">
         <div className="tech">
@@ -194,9 +222,11 @@ function Hero({ go, modal }) {
             <span key={x}>{x}</span>
           ))}
         </div>
-        <a href="#contact" className="micro">
-          {t(s, 'talk')} ↗
-        </a>
+        {d.sections.some((z) => z.id === 'contact') && (
+          <a href="#contact" className="micro">
+            {t(s, 'talk')} ↗
+          </a>
+        )}
       </div>
     </div>
   )
@@ -235,7 +265,7 @@ function Tags({ items }) {
   )
 }
 function Career({ modal }) {
-  const { d, word, calm } = useText(),
+  const { d, word, calm, s, t } = useText(),
     [idx, set] = useState(0),
     [list, toggle] = useState(false),
     jobs = d.jobs,
@@ -245,7 +275,9 @@ function Career({ modal }) {
     <>
       <button className="sub toggle" onClick={() => toggle(!list)}>
         <Layers size={16} />
-        {list ? word('Tumpukan kartu', 'Card view') : word('Lihat daftar', 'List view')}
+        {list
+          ? t(s, 'cardsView') || word('Tumpukan kartu', 'Card view')
+          : t(s, 'listView') || word('Lihat daftar', 'List view')}
       </button>
       {list ? (
         <div className="stack">
@@ -284,7 +316,7 @@ function Career({ modal }) {
             >
               <Job j={j} brief />
               <button className="sub" onClick={() => modal({ type: 'job', j })}>
-                {word('Baca selengkapnya', 'Read more')}
+                {t(s, 'readMore') || word('Baca selengkapnya', 'Read more')}
                 <Plus size={17} />
               </button>
             </M.article>
@@ -294,66 +326,108 @@ function Career({ modal }) {
     </>
   )
 }
-function Skills({ modal }) {
+function Skills({ modal, exploreCount }) {
   const { d, s, t, word, calm } = useText()
   const [focus, select] = useState('cpu'),
     [open, toggle] = useState(false),
     [filter, group] = useState('')
+  const [fromModel, pointed] = useState(true),
+    model = useRef(null)
+  useEffect(() => {
+    if (!exploreCount || !model.current) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          pointed(true)
+          toggle(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.35 },
+    )
+    observer.observe(model.current)
+    return () => observer.disconnect()
+  }, [exploreCount])
   const part = d.parts.find((x) => x.id === focus) || d.parts[0]
   const tools = d.skills.filter((x) => !filter || x.category === filter)
   return (
     <>
-      <div className="split">
-        <div className="machineWrap">
-          <Machine
-            open={open}
-            active={part?.id}
-            lightweight={calm || s.effect === 'flat'}
-            select={select}
-            labels={ids.map(
-              (id) =>
-                t(
-                  d.parts.find((x) => x.id === id),
-                  'label',
-                ) || id,
+      {part && (
+        <div className="split">
+          <div ref={model} className="machineWrap">
+            <Machine
+              open={open}
+              active={part?.id}
+              lightweight={calm || s.effect === 'flat'}
+              select={(id) => {
+                if (d.parts.some((x) => x.id === id)) {
+                  pointed(true)
+                  select(id)
+                }
+              }}
+              available={d.parts.map((x) => x.id)}
+              labels={ids.map(
+                (id) =>
+                  t(
+                    d.parts.find((x) => x.id === id),
+                    'label',
+                  ) || id,
+              )}
+            />
+            <button
+              className="machineLink"
+              onClick={() => {
+                pointed(true)
+                toggle(!open)
+              }}
+            >
+              {open ? <Minus size={15} /> : <Maximize2 size={15} />}
+              {open
+                ? t(s, 'assemble') || word('Rakit kembali', 'Reassemble')
+                : t(s, 'explode') || word('Bongkar laptop', 'Explode laptop')}
+            </button>
+          </div>
+          <div className="parts">
+            {open && fromModel && (
+              <div className="picked" aria-live="polite" key={part.id}>
+                <span className="micro">{t(part, 'label')}</span>
+                <h3>{t(part, 'title')}</h3>
+                <p>{t(part, 'body')}</p>
+                <Tags items={split(part.tags)} />
+              </div>
             )}
-          />
-          <button className="machineLink" onClick={() => toggle(!open)}>
-            {open ? <Minus size={15} /> : <Maximize2 size={15} />}
-            {open ? word('Rakit kembali', 'Reassemble') : word('Bongkar laptop', 'Explode laptop')}
-          </button>
+            {d.parts.map((p) => (
+              <div key={p.id} className={open && p === part ? 'chosen' : ''}>
+                <button
+                  aria-expanded={open && p === part}
+                  onClick={() => {
+                    pointed(false)
+                    select(p.id)
+                    toggle(!open || part !== p || (fromModel && matchMedia('(max-width:740px)').matches))
+                  }}
+                >
+                  <small>0{ids.indexOf(p.id) + 1}</small>
+                  {t(p, 'title')}
+                  <ChevronDown size={16} />
+                </button>
+                <AnimatePresence initial={false}>
+                  {open && p === part && (
+                    <M.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="part"
+                    >
+                      <p>{t(p, 'body')}</p>
+                      <Tags items={split(p.tags)} />
+                    </M.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="parts">
-          {d.parts.map((p) => (
-            <div key={p.id} className={p === part ? 'chosen' : ''}>
-              <button
-                aria-expanded={p === part}
-                onClick={() => {
-                  select(p.id)
-                  toggle(true)
-                }}
-              >
-                <small>0{ids.indexOf(p.id) + 1}</small>
-                {t(p, 'title')}
-                <ChevronDown size={16} />
-              </button>
-              <AnimatePresence initial={false}>
-                {p === part && (
-                  <M.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="part"
-                  >
-                    <p>{t(p, 'body')}</p>
-                    <Tags items={split(p.tags)} />
-                  </M.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
       <div className="filter">
         {['', ...new Set(d.skills.map((x) => x.category).filter(Boolean))].map((x) => (
           <button key={x} aria-pressed={filter === x} onClick={() => group(x)}>
@@ -458,7 +532,7 @@ function AI() {
   )
 }
 function Work({ modal }) {
-  const { t, d, word, calm } = useText(),
+  const { t, d, word, calm, s } = useText(),
     [i, set] = useState(0),
     x = d.projects[i] || d.projects[0]
   if (!x) return null
@@ -472,17 +546,18 @@ function Work({ modal }) {
         animate={{ opacity: 1, rotateY: 0 }}
       >
         {link(x.cover) ? <img alt={t(x, 'alt')} src={x.cover} /> : <PanelTop size={80} />}
+        {link(x.phone) && <img className="phoneView" src={x.phone} alt={t(x, 'alt')} />}
       </M.div>
       <div>
         <span className="micro">
           {i + 1} / {d.projects.length}
         </span>
-        <h3>{t(x, 'title')}</h3>
+        <M.h3 layoutId={'title' + x.id}>{t(x, 'title')}</M.h3>
         <p>{t(x, 'body')}</p>
         <Tags items={split(x.tags)} />
         <div className="actions">
           <button className="primary" onClick={() => modal({ type: 'work', x })}>
-            {word('Baca studi kasus', 'Case study')}
+            {t(s, 'study') || word('Baca studi kasus', 'Case study')}
             <ArrowUpRight size={17} />
           </button>
           {d.projects.length > 1 && (
@@ -570,7 +645,7 @@ function Education() {
   )
 }
 function About() {
-  const { d, t, s } = useText()
+  const { d, t, s, calm } = useText()
   return (
     <>
       <div className="split about">
@@ -585,7 +660,13 @@ function About() {
               alt={s.fullName}
             />
           ) : (
-            <h3>{t(s, 'headline')}</h3>
+            <M.h3
+              initial={false}
+              whileInView={calm ? undefined : { opacity: [0.35, 1] }}
+              viewport={{ once: true }}
+            >
+              {t(s, 'headline')}
+            </M.h3>
           )}
         </div>
         <div>
@@ -678,15 +759,35 @@ function Panel({ state, close, go, modal }) {
           <>
             <input
               type="search"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  const first = ref.current?.querySelector('.choices button')
+                  if (e.key === 'Enter') first?.click()
+                  else first?.focus()
+                }
+              }}
               autoFocus
               placeholder={t(s, 'search')}
               value={query}
               onChange={(e) => search(e.target.value)}
             />
-            <div className="choices">
+            <div
+              className="choices"
+              onKeyDown={(e) => {
+                if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return
+                e.preventDefault()
+                const next =
+                  e.key === 'ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling
+                if (next?.tagName === 'BUTTON') next.focus()
+                else ref.current?.querySelector('input')?.focus()
+              }}
+            >
               {[
                 ...d.sections.map((z) => [t(z, 'label'), () => go(z.id)]),
                 ...d.projects.map((z) => [t(z, 'title'), () => modal({ type: 'work', x: z })]),
+                ...d.jobs.map((j) => [j.title, () => modal({ type: 'job', j })]),
+                ...d.skills.map((x) => [x.title, () => modal({ type: 'skill', x })]),
                 [t(s, 'quick'), () => modal({ type: 'quick' })],
                 [
                   word('Ganti tema', 'Change theme'),
@@ -786,7 +887,8 @@ function Panel({ state, close, go, modal }) {
         )}
         {type === 'work' && (
           <>
-            <h2>{t(x, 'title')}</h2>
+            <M.h2 layoutId={'title' + x.id}>{t(x, 'title')}</M.h2>
+            {link(x.phone) && <img loading="lazy" alt={t(x, 'alt')} src={x.phone} />}
             {link(x.cover) && <M.img layoutId={'work' + x.id} src={x.cover} alt={t(x, 'alt')} />}
             <p>{t(x, 'body')}</p>
             <Tags items={split(x.tags)} />
@@ -865,7 +967,9 @@ export default function Portfolio({ data, updated, preview = false }) {
     [lang, language] = useState('id'),
     [active, setActive] = useState('home'),
     [dialog, modal] = useState(null),
+    [exploreCount, exploreAgain] = useState(0),
     [offline, off] = useState(false),
+    [reconnected, reconnect] = useState(false),
     [upgrade, install] = useState(null)
   const calm = useReducedMotion() || s.effect === 'off'
   const root = useRef(null),
@@ -895,8 +999,13 @@ export default function Portfolio({ data, updated, preview = false }) {
     })
   }
   useEffect(() => {
-    language(localStorage.getItem('app_lang') === 'en' ? 'en' : 'id')
-    const status = () => off(!navigator.onLine)
+    const initialLanguage = localStorage.getItem('app_lang') === 'en' ? 'en' : 'id'
+    language(initialLanguage)
+    if (!preview) document.documentElement.lang = initialLanguage
+    const status = (event) => {
+      off(!navigator.onLine)
+      reconnect(event?.type === 'online')
+    }
     status()
     window.addEventListener('online', status)
     window.addEventListener('offline', status)
@@ -916,8 +1025,12 @@ export default function Portfolio({ data, updated, preview = false }) {
     root.current.querySelectorAll('[data-section]').forEach((el) => io.observe(el))
     if (!preview && 'serviceWorker' in navigator)
       navigator.serviceWorker
-        .register('/sw.js')
+        .register('/sw.js', { updateViaCache: 'none' })
         .then((r) => {
+          navigator.serviceWorker.ready.then(({ active }) => {
+            const urls = performance.getEntriesByType('resource').map((entry) => entry.name)
+            active?.postMessage({ type: 'public-shell', urls })
+          })
           if (r.waiting) install(r.waiting)
           r.addEventListener('updatefound', () => {
             const sw = r.installing
@@ -1025,7 +1138,7 @@ export default function Portfolio({ data, updated, preview = false }) {
             {!calm && <M.div className="progress" style={{ scaleX: scrollYProgress }} />}
           </header>
           {nav(true)}
-          {(offline || upgrade) && (
+          {(offline || upgrade || reconnected) && (
             <button
               className="notice"
               onClick={() => {
@@ -1039,7 +1152,9 @@ export default function Portfolio({ data, updated, preview = false }) {
             >
               {offline
                 ? t(s, 'offline') + ' ' + fmt(updated)
-                : word('Versi baru tersedia', 'Update available')}{' '}
+                : upgrade
+                  ? word('Versi baru tersedia', 'Update available')
+                  : word('Kembali online · Muat ulang', 'Back online · Refresh')}{' '}
               ↻
             </button>
           )}
@@ -1067,7 +1182,17 @@ export default function Portfolio({ data, updated, preview = false }) {
                       </>
                     )}
                     {t(z, 'body') && <p>{t(z, 'body')}</p>}
-                    {View && <View modal={modal} go={go} />}
+                    {View && (
+                      <View
+                        modal={modal}
+                        go={go}
+                        exploreCount={exploreCount}
+                        explore={() => {
+                          exploreAgain((n) => n + 1)
+                          go('skills')
+                        }}
+                      />
+                    )}
                     <Blocks id={z.id} />
                   </div>
                 </section>
@@ -1079,7 +1204,9 @@ export default function Portfolio({ data, updated, preview = false }) {
               © {new Date().getFullYear()} {s.fullName}
             </span>
             <span>{t(s, 'footer')}</span>
-            <button onClick={() => go(d.sections[0]?.id)}>↑ {word('Ke atas', 'Back to top')}</button>
+            <button onClick={() => go(d.sections[0]?.id)}>
+              ↑ {t(s, 'toTop') || word('Ke atas', 'Back to top')}
+            </button>
           </footer>
           <AnimatePresence>
             {dialog && (

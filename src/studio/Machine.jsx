@@ -88,6 +88,7 @@ export default function Machine({
   active,
   select,
   labels,
+  available = ids,
   lightweight = false,
   art,
   pose = 0,
@@ -136,6 +137,7 @@ export default function Machine({
           <button
             key={id}
             data-part={id}
+            hidden={!available.includes(id)}
             aria-label={labels[i]}
             aria-pressed={active === id}
             className="pin"

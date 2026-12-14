@@ -1,4 +1,4 @@
-const VERSION = 'raf-public-v2-1'
+const VERSION = 'raf-public-v2-2'
 self.addEventListener('install', (e) =>
   e.waitUntil(
     caches.open(VERSION).then((c) => c.addAll(['/offline.html', '/app-icon/192', '/app-icon/512'])),
@@ -6,6 +6,39 @@ self.addEventListener('install', (e) =>
 )
 self.addEventListener('message', (e) => {
   if (e.data === 'activate') self.skipWaiting()
+  if (
+    e.data?.type !== 'public-shell' ||
+    !e.source ||
+    new URL(e.source.url).pathname !== '/' ||
+    !Array.isArray(e.data.urls)
+  )
+    return
+  e.waitUntil(
+    (async () => {
+      const c = await caches.open(VERSION)
+      const urls = new Set(['/manifest.webmanifest'])
+      for (const str of e.data.urls) {
+        const url = new URL(str, location.origin)
+        if (url.origin === location.origin && /^\/_next\/static\/.+\.(js|css|woff2)$/.test(url.pathname))
+          urls.add(url.href)
+      }
+      await Promise.allSettled(
+        Array.from(urls)
+          .slice(0, 80)
+          .map(async (u) => {
+            if (!(await c.match(u))) await c.add(new Request(u, { credentials: 'omit' }))
+          }),
+      )
+      const page = await fetch('/', { credentials: 'omit', cache: 'no-store' })
+      if (
+        page.ok &&
+        !page.redirected &&
+        page.headers.get('content-type')?.includes('text/html') &&
+        (await page.clone().text()).includes('data-section="home"')
+      )
+        await c.put('/', page)
+    })().catch(() => {}),
+  )
 })
 self.addEventListener('activate', (e) =>
   e.waitUntil(
@@ -23,7 +56,8 @@ self.addEventListener('fetch', (e) => {
     u.origin !== location.origin ||
     r.method !== 'GET' ||
     r.headers.has('RSC') ||
-    r.headers.has('authorization')
+    r.headers.has('authorization') ||
+    new URL(r.referrer || '/', location.href).pathname.startsWith('/admin')
   )
     return
   const home = r.mode === 'navigate' && u.pathname === '/' && !u.search
@@ -38,6 +72,7 @@ self.addEventListener('fetch', (e) => {
       }
       try {
         const res = await fetch(r)
+        if (home && res.status >= 500) return (await c.match('/')) || res
         if (
           res.ok &&
           !res.redirected &&
