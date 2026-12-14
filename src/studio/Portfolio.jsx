@@ -376,13 +376,19 @@ function Skills({ modal, exploreCount }) {
               lightweight={calm || s.effect === 'flat'}
               select={(id) => {
                 if (d.parts.some((x) => x.id === id)) {
-                  if (window.matchMedia('(max-width:740px)').matches)
-                    requestAnimationFrame(() =>
-                      model.current?.scrollIntoView({
-                        block: 'start',
-                        behavior: calm ? 'instant' : 'smooth',
-                      }),
-                    )
+                  if (window.matchMedia('(max-width:740px)').matches) {
+                    requestAnimationFrame(() => {
+                      const container = model.current
+                      const panel = container?.nextElementSibling?.querySelector('.picked')
+                      if (!panel) return
+                      const nav = container.closest('.site')?.querySelector('nav.bottom')
+                      const bottom = nav?.getBoundingClientRect().top || window.innerHeight
+                      const rect = panel.getBoundingClientRect()
+                      const delta = Math.min(rect.bottom - bottom + 16, rect.top - 78)
+                      // Keep the component and description together, leaving room for the detached tab bar.
+                      if (delta > 0) window.scrollBy({ top: Math.ceil(delta), behavior: 'instant' })
+                    })
+                  }
                   pointed(true)
                   select(id)
                 }
