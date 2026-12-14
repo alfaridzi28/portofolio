@@ -1,7 +1,16 @@
 'use client'
-import { useState, useRef, useEffect, useMemo, useCallback, createContext, useContext } from 'react'
+import {
+  useState,
+  useRef,
+  useEffect,
+  useSyncExternalStore,
+  useMemo,
+  useCallback,
+  createContext,
+  useContext,
+} from 'react'
 import { useTheme } from 'next-themes'
-import { motion as M, AnimatePresence, MotionConfig, useReducedMotion, useScroll } from 'motion/react'
+import { motion as M, AnimatePresence, MotionConfig, useScroll } from 'motion/react'
 import {
   ArrowUpRight,
   ArrowDown,
@@ -34,6 +43,12 @@ import {
 } from 'lucide-react'
 import Machine, { ids } from './Machine'
 import { show, link, split } from './model'
+const motionSetting = '(prefers-reduced-motion: reduce)'
+function subscribeMotion(update) {
+  const preference = window.matchMedia(motionSetting)
+  preference.addEventListener('change', update)
+  return () => preference.removeEventListener('change', update)
+}
 const Text = createContext({})
 const useText = () => useContext(Text)
 const icons = {
@@ -361,6 +376,8 @@ function Skills({ modal, exploreCount }) {
               lightweight={calm || s.effect === 'flat'}
               select={(id) => {
                 if (d.parts.some((x) => x.id === id)) {
+                  if (window.matchMedia('(max-width:740px)').matches)
+                    model.current?.scrollIntoView({ block: 'start', behavior: calm ? 'instant' : 'smooth' })
                   pointed(true)
                   select(id)
                 }
@@ -971,7 +988,12 @@ export default function Portfolio({ data, updated, preview = false }) {
     [offline, off] = useState(false),
     [reconnected, reconnect] = useState(false),
     [upgrade, install] = useState(null)
-  const calm = useReducedMotion() || s.effect === 'off'
+  const calm =
+    useSyncExternalStore(
+      subscribeMotion,
+      () => window.matchMedia(motionSetting).matches,
+      () => false,
+    ) || s.effect === 'off'
   const root = useRef(null),
     { scrollYProgress } = useScroll(),
     en = lang === 'en'

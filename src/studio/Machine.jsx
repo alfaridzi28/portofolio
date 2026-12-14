@@ -101,7 +101,8 @@ export default function Machine({
     config.current = { open, active, select, art, pose }
   })
   useEffect(() => {
-    if (lightweight || fallback || !root.current) return
+    if (lightweight || fallback || !root.current || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return
     const el = root.current
     let stop,
       ended = false
@@ -141,9 +142,10 @@ export default function Machine({
             aria-label={labels[i]}
             aria-pressed={active === id}
             className="pin"
+            data-flat={!ready || fallback || lightweight ? 'true' : 'false'}
             style={{
-              left: [55, 41, 49, 72, 26, 63, 40][i] + '%',
-              top: [23, 59, 71, 74, 68, 84, 93][i] + '%',
+              left: [55, 64, 45, 74, 15, 56, 29][i] + '%',
+              top: [23, 51, 68, 69, 63, 83, 89][i] + '%',
             }}
             onClick={() => select(id)}
           >

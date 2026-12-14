@@ -177,6 +177,8 @@ export function mount(el, config, ready, fail) {
   function render(now) {
     anim = 0
     const { open, active, pose } = config.current
+    const w = el.clientWidth,
+      h = el.clientHeight
     const selected = open ? ids.indexOf(active) : -1
     if (group.userData.selected !== selected) {
       group.userData.selected = selected
@@ -238,8 +240,18 @@ export function mount(el, config, ready, fail) {
         )
         p.localToWorld(vector)
         vector.project(camera)
-        button.style.left = (vector.x + 1) * 50 + '%'
-        button.style.top = (1 - vector.y) * 50 + '%'
+        const x = (vector.x + 1) * 0.5 * w,
+          y = (1 - vector.y) * 0.5 * h
+        const compact = w < 510 && w > 0 && h > 0
+        const left = compact ? w * [0.87, 0.13, 0.87, 0.87, 0.13, 0.13, 0.87][i] : x
+        const top = compact ? h * [0.16, 0.34, 0.43, 0.64, 0.57, 0.8, 0.86][i] : y
+        button.style.left = left + 'px'
+        button.style.top = top + 'px'
+        button.style.setProperty(
+          '--length',
+          compact ? Math.max(0, Math.hypot(x - left, y - top) - 18) + 'px' : '0px',
+        )
+        button.style.setProperty('--angle', Math.atan2(y - top, x - left) + 'rad')
       })
     if (first) {
       ready()
