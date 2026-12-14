@@ -1,43 +1,35 @@
-import { createClient } from '@/lib/supabase/server'
-import type { Profile, Education, Experience, Skill } from '@/types'
-import HeroSection from '@/components/public/HeroSection'
-import AboutSection from '@/components/public/AboutSection'
-import ExperienceSection from '@/components/public/ExperienceSection'
-import EducationSection from '@/components/public/EducationSection'
-import SkillsSection from '@/components/public/SkillsSection'
-import Navbar from '@/components/public/Navbar'
-import Footer from '@/components/public/Footer'
-
-export const revalidate = 3600 // revalidate every hour
-
-export default async function HomePage() {
-  const supabase = await createClient()
-
-  // Fetch all data in parallel
-  const [profileRes, educationsRes, experiencesRes, skillsRes] =
-    await Promise.all([
-      supabase.from('profiles').select('*').single(),
-      supabase.from('educations').select('*').order('start_year', { ascending: false }),
-      supabase.from('experiences').select('*').order('start_date', { ascending: false }),
-      supabase.from('skills').select('*').order('category'),
-    ])
-
-  const profile = profileRes.data as Profile | null
-  const educations = (educationsRes.data as Education[]) ?? []
-  const experiences = (experiencesRes.data as Experience[]) ?? []
-  const skills = (skillsRes.data as Skill[]) ?? []
-
-  return (
-    <div className="min-h-screen">
-      <Navbar />
-      <main>
-        <HeroSection profile={profile} />
-        <AboutSection profile={profile} />
-        <ExperienceSection experiences={experiences} />
-        <EducationSection educations={educations} />
-        <SkillsSection skills={skills} />
-      </main>
-      <Footer profile={profile} />
-    </div>
+import { cache } from 'react'
+import { createClient } from '@supabase/supabase-js'
+import Portfolio from '@/studio/Portfolio'
+export const dynamic = 'force-dynamic'
+const getSite = cache(async () => {
+  const db = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
   )
+  const { data, error } = await db
+    .from('portfolio_documents')
+    .select('body,updated_at')
+    .eq('slot', 'live')
+    .single()
+  if (error || !data) throw Error('Portfolio unavailable')
+  return data
+})
+export async function generateMetadata() {
+  const { body } = await getSite()
+  const s = body.settings[0]
+  return {
+    title: s.seo || s.fullName,
+    description: s.summary,
+    openGraph: {
+      title: s.seo,
+      description: s.summary,
+      ...(s.og?.startsWith('https://') ? { images: [s.og] } : {}),
+    },
+  }
+}
+export default async function Home() {
+  const { body, updated_at } = await getSite()
+  return <Portfolio data={body} updated={updated_at} />
 }
