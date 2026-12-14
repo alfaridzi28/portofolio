@@ -1,4 +1,8 @@
-const VERSION = 'raf-public-v2-3'
+const VERSION = 'raf-public-v2-4'
+async function prune(c) {
+  const assets = (await c.keys()).filter((r) => new URL(r.url).pathname.startsWith('/_next/static/'))
+  await Promise.all(assets.slice(0, Math.max(0, assets.length - 96)).map((r) => c.delete(r)))
+}
 self.addEventListener('install', (e) =>
   e.waitUntil(
     caches.open(VERSION).then((c) => c.addAll(['/offline.html', '/app-icon/192', '/app-icon/512'])),
@@ -16,7 +20,7 @@ self.addEventListener('message', (e) => {
   e.waitUntil(
     (async () => {
       const c = await caches.open(VERSION)
-      const urls = new Set(['/manifest.webmanifest'])
+      const urls = new Set(['/manifest.webmanifest', '/app-icon/192', '/app-icon/512', '/offline.html'])
       for (const str of e.data.urls) {
         const url = new URL(str, location.origin)
         if (url.origin === location.origin && /^\/_next\/static\/.+\.(js|css|woff2)$/.test(url.pathname))
@@ -29,6 +33,7 @@ self.addEventListener('message', (e) => {
             if (!(await c.match(u))) await c.add(new Request(u, { credentials: 'omit' }))
           }),
       )
+      await prune(c)
       const page = await fetch('/', { credentials: 'omit', cache: 'no-store' })
       if (
         page.ok &&
@@ -54,6 +59,7 @@ self.addEventListener('fetch', (e) => {
     u = new URL(r.url)
   if (
     u.origin !== location.origin ||
+    u.pathname.startsWith('/admin') ||
     r.method !== 'GET' ||
     r.headers.has('RSC') ||
     r.headers.has('authorization') ||
@@ -61,7 +67,7 @@ self.addEventListener('fetch', (e) => {
   )
     return
   const home = r.mode === 'navigate' && u.pathname === '/' && !u.search
-  const asset = /^\/(?:_next\/static\/|app-icon\/|manifest\.webmanifest$)/.test(u.pathname)
+  const asset = !u.search && /^\/(?:_next\/static\/|app-icon\/|manifest\.webmanifest$)/.test(u.pathname)
   if (!home && !asset) return
   e.respondWith(
     (async () => {
@@ -81,6 +87,7 @@ self.addEventListener('fetch', (e) => {
         ) {
           try {
             await c.put(home ? '/' : r, res.clone())
+            if (asset) await prune(c)
           } catch {}
         }
         return res

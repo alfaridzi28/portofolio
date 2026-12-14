@@ -1,4 +1,5 @@
 'use client'
+import { OwnerNav } from './OwnerNav'
 import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
@@ -607,6 +608,17 @@ export default function Studio({ draft, published }) {
       </div>
       <div className="adminGrid">
         <aside>
+          <p className="ownerLabel">Superadmin</p>
+          <OwnerNav
+            page="dashboard"
+            before={(e) => {
+              if (
+                saved.current !== latest.current &&
+                !confirm('Draf belum tersimpan. Tetap tinggalkan editor?')
+              )
+                e.preventDefault()
+            }}
+          />
           <p className="micro">Studio / Konten</p>
           <nav>
             {Object.entries(groups).map(([key, [name]]) => (

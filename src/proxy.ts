@@ -29,7 +29,9 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   if (!user && request.nextUrl.pathname !== '/admin/login')
-    return NextResponse.redirect(new URL('/admin/login', request.url))
+    supabaseResponse = ['/admin/refresh', '/admin/ukur'].includes(request.nextUrl.pathname)
+      ? new NextResponse(null, { status: 401 })
+      : NextResponse.redirect(new URL('/admin/login', request.url))
   supabaseResponse.headers.set('Cache-Control', 'private, no-store')
   return supabaseResponse
 }

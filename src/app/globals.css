@@ -1534,3 +1534,71 @@ dialog::backdrop {
     font-size: 20px;
   }
 }
+
+.visitChoice {
+  position: fixed;
+  z-index: 48;
+  right: clamp(12px, 4vw, 64px);
+  bottom: clamp(20px, 4vw, 48px);
+  width: min(374px, calc(100vw - 24px));
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  box-shadow: 0 12px 48px #0002;
+  padding: 18px;
+  text-align: left;
+  color: var(--ink);
+  max-height: 52svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+.site .visitChoice p,
+.visitChoice label {
+  display: block;
+  font-size: 13px;
+  line-height: 1.48;
+  margin: 10px 0 14px;
+}
+.visitChoice input[type='checkbox'] {
+  width: auto;
+  vertical-align: middle;
+  margin-right: 8px;
+  accent-color: var(--accent);
+}
+.visitBtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.visitBtns button {
+  flex: 1;
+  justify-content: center;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+}
+.site .visitBtns button:hover {
+  background: var(--well);
+}
+@media (max-width: 900px) {
+  .visitChoice {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+.visitChoice input[type='text'] {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 8px 12px;
+  width: 100%;
+  background: var(--well);
+  font-size: 16px;
+}
+.visitChoice {
+  touch-action: pan-y;
+}
+.site footer.wrap {
+  flex-wrap: wrap;
+}

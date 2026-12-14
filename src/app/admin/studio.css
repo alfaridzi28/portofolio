@@ -385,3 +385,274 @@
   background: var(--well);
   padding: 8px 12px;
 }
+.ownerPage {
+  width: min(92%, 1020px);
+  margin: 0 auto 96px;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ownerPage header,
+.ownerNav,
+.ownerNav a,
+.ownerActions,
+.ownerStats,
+.axis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ownerPage header,
+.axis {
+  justify-content: space-between;
+}
+.ownerPage header {
+  border-bottom: 1px solid var(--edge);
+  padding: 22px 0;
+}
+.ownerNav a,
+.ownerActions a,
+.ownerActions button,
+.ownerActions input,
+.ownerPage .fields input {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  min-height: 42px;
+  padding: 9px 14px;
+  font-size: 14px;
+  background: var(--pane);
+}
+.ownerPage .fields {
+  display: block;
+  max-width: 500px;
+}
+.ownerPage .fields input {
+  display: block;
+  width: 100%;
+}
+.ownerNav a:hover,
+.ownerActions :is(button, a):hover,
+.ownerPage [aria-current] {
+  background: var(--accent);
+  color: var(--on);
+}
+.ownerLabel,
+.admin aside .ownerLabel {
+  font:
+    600 12px var(--mono),
+    monospace;
+  text-transform: uppercase;
+  color: var(--accent);
+  letter-spacing: 0.09em;
+  margin-bottom: 12px;
+}
+.admin aside .ownerNav {
+  margin-bottom: 28px;
+}
+.admin aside .ownerNav a {
+  width: 100%;
+}
+.ownerIntro {
+  margin: clamp(34px, 6vw, 70px) 0 30px;
+}
+.ownerPage h1 {
+  font-size: clamp(2.15rem, 6vw, 4.35rem);
+  letter-spacing: -0.06em;
+  font-weight: 620;
+  line-height: 1.08;
+  margin: 12px 0 14px;
+}
+.ownerPage h2 {
+  font-size: clamp(1.18rem, 3vw, 1.6rem);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  font-weight: 580;
+}
+.ownerPage p {
+  color: var(--muted);
+  margin: 12px 0;
+  max-width: 74ch;
+}
+.ownerPage article {
+  padding: clamp(18px, 3.5vw, 32px);
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  margin: 0 0 14px;
+  min-width: 0;
+  scroll-margin-top: 24px;
+}
+.ownerPage article p:last-child {
+  margin-bottom: 0;
+}
+.ownerPage .micro,
+.guide a:hover,
+.ownerStats strong {
+  color: var(--accent);
+}
+.ownerPage .micro {
+  display: block;
+  margin-bottom: 12px;
+}
+.ownerActions {
+  margin: 18px 0;
+}
+.ownerActions input {
+  flex: 1;
+  min-width: 140px;
+}
+.ownerStats {
+  gap: 14px;
+  align-items: stretch;
+}
+.ownerStats article {
+  flex: 1 1 130px;
+}
+.ownerStats span,
+.axis,
+.ownerPage table {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ownerStats strong {
+  font-size: clamp(28px, 4vw, 48px);
+  letter-spacing: -0.045em;
+  font-weight: 550;
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.ownerPair,
+.guide {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr 1fr;
+}
+.guide {
+  grid-template-columns: 1fr 3fr;
+  gap: 30px;
+}
+.guide nav {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  display: grid;
+  font-size: 14px;
+}
+.guide nav a {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.guide article:target {
+  border-color: var(--accent);
+}
+.ownerPage li {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.ownerPage meter {
+  width: 100%;
+  height: 10px;
+}
+.ownerPage meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+.ownerPage table {
+  width: 100%;
+  text-align: left;
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.ownerPage :is(th, td) {
+  border-bottom: 1px solid var(--edge);
+  padding: 6px 0;
+}
+.dayBars {
+  height: 170px;
+  display: flex;
+  align-items: flex-end;
+  gap: 1%;
+  margin: 22px 0 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.dayBars div {
+  background: var(--accent);
+  border-radius: 6px 6px 0 0;
+  flex: 1;
+  max-width: 64px;
+  min-height: 1px;
+}
+.axis {
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+@media (max-width: 940px) {
+  .admin aside .ownerNav a {
+    width: auto;
+  }
+  .admin aside .ownerNav {
+    margin-bottom: 12px;
+  }
+  .ownerPage header .ownerNav {
+    width: 100%;
+  }
+  .ownerNav a {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 680px) {
+  .guide,
+  .ownerPair {
+    display: block;
+  }
+  .guide nav {
+    position: static;
+    margin-bottom: 22px;
+  }
+  .ownerNav a,
+  .admin aside .ownerNav a {
+    flex: 1 1 115px;
+    justify-content: center;
+  }
+  .ownerPage header .ownerNav a {
+    flex: 1 1 96px;
+  }
+  .ownerActions button,
+  .ownerActions a {
+    font-size: 13px;
+    padding: 9px 11px;
+  }
+}
+@media print {
+  .ownerPage header,
+  .ownerPage .ownerActions,
+  .guide nav,
+  .ownerIntro p {
+    display: none;
+  }
+  .guide {
+    display: block;
+  }
+  .ownerPage {
+    width: 100%;
+    margin: 0;
+    font-size: 11pt;
+  }
+  .ownerPage article {
+    break-inside: avoid;
+    border: 0;
+    padding: 6px 0;
+  }
+  .ownerPage * {
+    color: black !important;
+    background: white !important;
+  }
+  .ownerIntro {
+    margin: 0 0 18px;
+  }
+}

@@ -1,4 +1,5 @@
 'use client'
+import TrafficConsent from './TrafficConsent'
 import Image from 'next/image'
 import {
   useState,
@@ -1336,6 +1337,7 @@ export default function Portfolio({ data, updated, preview = false }) {
               © {new Date().getFullYear()} {s.fullName}
             </span>
             <span>{t(s, 'footer')}</span>
+            {!preview && <TrafficConsent active={active} word={word} hidden={!!dialog || !!upgrade} />}
             <button onClick={() => go(d.sections[0]?.id)}>
               ↑ {t(s, 'toTop') || word('Ke atas', 'Back to top')}
             </button>

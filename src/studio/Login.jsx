@@ -1,6 +1,7 @@
 'use client'
 import Image from 'next/image'
-import { useState, useRef } from 'react'
+import { PasswordFields, readPassword } from './Password'
+import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { motion as M, AnimatePresence, MotionConfig } from 'motion/react'
 import { ArrowRight, ArrowLeft, Check, ShieldCheck, LoaderCircle, Eye, EyeOff } from 'lucide-react'
@@ -16,6 +17,17 @@ export default function Login({ backup = false, done = () => {} }) {
     [factors, change] = useState([])
   const input = useRef(null)
   const db = createClient()
+  const [verified, verify] = useState(null)
+  useEffect(() => {
+    if (backup) return
+    if (location.hash === '#undangan') {
+      const timer = setTimeout(() => {
+        history.replaceState(history.state, '', location.pathname)
+        set('activate')
+      }, 0)
+      return () => clearTimeout(timer)
+    }
+  }, [backup])
   async function setup() {
     const { data, error } = await db.auth.mfa.listFactors()
     if (error) throw Error('Daftar Authenticator belum bisa dibuka. Coba lagi.')
@@ -41,7 +53,28 @@ export default function Login({ backup = false, done = () => {} }) {
     work(true)
     message('')
     try {
-      if (phase === 'login') {
+      if (phase === 'activate') {
+        const form = new FormData(e.currentTarget)
+        const password = readPassword(form)
+        let id = verified
+        if (!id) {
+          const token_hash = String(form.get('invite')).trim()
+          const { data, error } = await db.auth.verifyOtp({ token_hash, type: 'invite' })
+          if (error || !data.user) {
+            throw Error('Undangan tidak valid atau sudah kedaluwarsa. Minta undangan baru.')
+          }
+          id = data.user.id
+          verify(id)
+        }
+        const {
+          data: { user },
+        } = await db.auth.getUser()
+        if (!user || user.id !== id) throw Error('Sesi aktivasi berubah. Buka kembali undangan.')
+        const result = await db.auth.updateUser({ password })
+        if (result.error) throw Error('Sandi belum tersimpan. Coba sandi berbeda pada layar ini.')
+        verify(null)
+        await setup()
+      } else if (phase === 'login') {
         const form = new FormData(e.currentTarget)
         const { error } = await db.auth.signInWithPassword({
           email: String(form.get('email')).trim(),
@@ -90,6 +123,7 @@ export default function Login({ backup = false, done = () => {} }) {
       if (backup) return done()
       const { error } = await db.auth.signOut({ scope: 'local' })
       if (error) throw error
+      verify(null)
       toggle(false)
       enter('')
       pair(null)
@@ -148,6 +182,22 @@ export default function Login({ backup = false, done = () => {} }) {
                       </button>
                     </span>
                   </label>
+                </>
+              ) : phase === 'activate' ? (
+                <>
+                  <div className="micro">Studio / Undangan</div>
+                  <h1>Aktifkan akun</h1>
+                  <p>
+                    Tentukan sandi Anda, lalu pasangkan Authenticator. Gunakan undangan dari email Anda
+                    sendiri.
+                  </p>
+                  {!verified && (
+                    <label>
+                      Kode undangan
+                      <input name="invite" type="password" required autoComplete="off" />
+                    </label>
+                  )}
+                  <PasswordFields />
                 </>
               ) : phase === 'otp' ? (
                 <>
@@ -243,6 +293,19 @@ export default function Login({ backup = false, done = () => {} }) {
                 <button className="primary" disabled={busy || (phase === 'otp' && code.length !== 6)}>
                   {phase === 'otp' ? 'Verifikasi' : 'Lanjutkan'}{' '}
                   {busy ? <LoaderCircle className="spin" /> : <ArrowRight size={17} />}
+                </button>
+              )}
+              {phase === 'login' && (
+                <button
+                  type="button"
+                  className="sub"
+                  disabled={busy}
+                  onClick={() => {
+                    set('activate')
+                    message('')
+                  }}
+                >
+                  Aktivasi dengan undangan
                 </button>
               )}
               {phase !== 'login' && phase !== 'success' && (
