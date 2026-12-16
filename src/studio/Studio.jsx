@@ -42,7 +42,7 @@ import Portfolio from './Portfolio'
 const groups = {
   settings: [
     'Profil & tampilan',
-    'fullName focus mark job email avatar cv languages effect intro* headline* about* bio* roles* cta* quick* talk* contact* aiIntro* search* empty* offline* footer* seo* summary* og explore* assemble* explode* listView* cardsView* readMore* study* toTop*',
+    'fullName focus mark job email avatar cv languages effect intro* headline* about* bio* roles* cta* quick* talk* contact* aiIntro* search* empty* offline* footer* seo* summary* og tour* turn* techCta* explore* assemble* explode* listView* cardsView* readMore* study* toTop*',
   ],
   sections: ['Susunan halaman', 'label* title* body*'],
   menu: ['Menu desktop', 'target label* iconName'],
@@ -63,6 +63,9 @@ const groups = {
 }
 const names = {
   ...{
+    tour: 'Mainkan tur',
+    turn: 'Petunjuk memutar laptop',
+    techCta: 'Lihat teknologi',
     explore: 'Jelajahi keahlian',
     assemble: 'Rakit kembali',
     explode: 'Bongkar laptop',

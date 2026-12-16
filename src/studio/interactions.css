@@ -1,0 +1,732 @@
+/* Keep the tour on the same stage as the model. */
+.exhibit {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  align-self: center;
+  --dial: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.exhibit .visual {
+  width: 100%;
+  margin: 0 auto;
+  aspect-ratio: 1.14;
+}
+.exhibit .machine {
+  top: 0;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.62s cubic-bezier(0.22, 0.72, 0.24, 1);
+  transform-origin: center top;
+  -webkit-tap-highlight-color: transparent;
+}
+.exhibit .machine:active {
+  cursor: grabbing;
+}
+.exhibit .machine canvas {
+  cursor: inherit;
+}
+.exhibit .modelTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  right: 0;
+  top: 1%;
+  pointer-events: none;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+}
+.exhibit .orbits {
+  width: 80%;
+  top: 4%;
+  left: 10%;
+  transition:
+    transform 0.7s,
+    opacity 0.7s;
+}
+.exhibit .orbits::after {
+  border-style: solid;
+  opacity: 0.72;
+  border-color: transparent;
+  background: repeating-conic-gradient(var(--dial) 0deg 0.32deg, transparent 0.32deg 3deg);
+  mask: radial-gradient(closest-side, transparent 97.9%, #000 98%);
+}
+.orbits i {
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px var(--spot),
+    0 0 22px var(--accent);
+}
+.orbits i + i {
+  left: auto;
+  right: -3px;
+}
+.exhibit.touring .orbits {
+  transform: scale(0.76) translateY(-14%) rotate(46deg);
+  opacity: 0.72;
+}
+.exhibit.touring .machine {
+  transform: scale(0.77) translateY(-4%);
+}
+.rotateAngle {
+  position: absolute;
+  left: 50%;
+  top: 76%;
+  transform: translateX(-50%);
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  accent-color: var(--accent);
+}
+.rotateAngle:focus-visible {
+  opacity: 1;
+  width: 145px;
+  height: 32px;
+  z-index: 3;
+}
+.showDock,
+.transport,
+.segments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.showDock {
+  position: relative;
+  z-index: 3;
+  gap: 10px;
+  min-height: 54px;
+}
+.site .exhibit .machineLink,
+.site .playTour {
+  position: static;
+  transform: none;
+  min-height: 46px;
+  font-size: 13px;
+  border-radius: 44px;
+  padding: 0 17px;
+  gap: 8px;
+  white-space: normal;
+  justify-content: center;
+  transition:
+    background 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
+}
+.site .playTour,
+.transport .runTour {
+  background: var(--accent);
+  color: var(--on);
+  font-weight: 610;
+}
+.playTour:hover,
+.runTour:hover {
+  box-shadow: 0 0 0 5px var(--spot);
+}
+.tourCopy {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(96%, 510px);
+  text-align: center;
+  z-index: 2;
+}
+.tourCopy > div,
+.stepCopy,
+.demoStage {
+  animation: fadeLift 0.4s both;
+}
+.site .tourCopy h3 {
+  font-size: clamp(19px, 1.8vw, 26px);
+  margin: 4px 0 6px;
+}
+.site .tourCopy p {
+  font-size: 14px;
+  line-height: 1.42;
+  max-width: 52ch;
+  margin: auto;
+}
+.tourCopy .sub {
+  color: var(--accent);
+  min-height: 34px;
+  font-size: 12px;
+  gap: 4px;
+}
+.transport {
+  background: color-mix(in srgb, var(--pane) 85%, transparent);
+  box-shadow: 0 8px 26px #00141812;
+  backdrop-filter: blur(12px);
+  padding: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 40px;
+  width: min(100%, 390px);
+  position: relative;
+}
+.site .transport button {
+  flex: 0 0 42px;
+  min-height: 42px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.transport button:not(.runTour):hover {
+  color: var(--accent);
+  background: var(--well);
+}
+.transport .segments {
+  flex: 1;
+  min-width: 0;
+}
+.site .segments button {
+  position: relative;
+  flex: 1;
+  border-radius: 6px;
+  min-width: 0;
+}
+.segments i {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  width: calc(100% - 3px);
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  overflow: hidden;
+}
+.segments button[data-past='true'] i,
+.segments button[aria-current] i,
+.segments button:hover i {
+  background: var(--accent);
+}
+.segments button[aria-current] i {
+  height: 8px;
+}
+.segments b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--on) 56%, transparent);
+  transform-origin: right;
+  animation: remainingTime 5.2s linear forwards;
+}
+@keyframes remainingTime {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes fadeLift {
+  from {
+    transform: translateY(9px);
+    opacity: 0;
+  }
+}
+@keyframes arriveName {
+  from {
+    transform: translateY(33%) rotateX(-42deg);
+    opacity: 0.05;
+  }
+}
+.site:not(.calm) h1 strong {
+  perspective: 430px;
+}
+.site:not(.calm) h1 strong b {
+  animation: arriveName 0.58s cubic-bezier(0.18, 0.79, 0.22, 1) backwards;
+  animation-delay: calc(var(--letter) * 55ms);
+}
+.site .intro .lead,
+.intro .actions {
+  animation: fadeLift 0.62s 0.24s backwards;
+}
+.site .intro .actions {
+  animation-delay: 0.33s;
+}
+
+.deck {
+  perspective: 1000px;
+}
+.jobIndex {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  right: 24px;
+  top: 20px;
+}
+.jobIndex i {
+  width: 5px;
+  height: 5px;
+  border-radius: 5px;
+  background: #8aada0;
+  transition: width 0.3s;
+}
+.jobIndex i[data-active='true'] {
+  width: 18px;
+  background: #16533e;
+}
+.deck .card .tags span {
+  animation: fadeLift 0.4s 0.11s backwards;
+}
+.toolGrid button svg {
+  transition: transform 0.3s;
+}
+.toolGrid button:hover svg,
+.toolGrid button:focus-visible svg {
+  transform: translate(2px, -2px);
+}
+/* The demo is isolated from the actual CMS state. */
+.demo {
+  margin: 22px 0 12px;
+}
+.demoTitle,
+.demoAction,
+.sampleNav,
+.spec span,
+.windowBar,
+.miniResult,
+.demoAction button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.demoTitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.miniWindow {
+  border-radius: 17px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.windowBar {
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--edge);
+  gap: 5px;
+}
+.windowBar i {
+  background: var(--edge);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.windowBar i:first-child {
+  background: var(--accent);
+}
+.windowBar span {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.demoStage {
+  min-height: 163px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 16px 8px;
+  background-image: radial-gradient(var(--edge) 0.85px, transparent 0.9px);
+  background-size: 16px 16px;
+}
+.demoStage code,
+.spec {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  background: var(--bg);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.demoStage code {
+  font: 13px var(--mono);
+  white-space: pre;
+}
+.demoStage code span,
+.spec span {
+  animation: fadeLift 0.38s backwards;
+}
+.demoStage code span:nth-child(2),
+.spec span + span {
+  animation-delay: 0.16s;
+}
+.demoStage code span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+.demoStage code span:nth-child(4) {
+  animation-delay: 0.48s;
+}
+.demoStage code .lineOn {
+  background: var(--spot);
+}
+.spec span {
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 8px;
+  transition: background 0.22s;
+}
+.spec [data-match='true'] {
+  background: var(--well);
+  color: var(--accent);
+}
+.sampleNav {
+  background: var(--pane);
+  padding: 6px;
+  border-radius: 34px;
+  box-shadow: 0 6px 25px #0015141a;
+  border: 1px solid var(--edge);
+  gap: 0;
+}
+.sampleNav span,
+.sampleNav b {
+  padding: 8px 15px;
+  font-size: 13px;
+}
+.sampleNav b {
+  background: var(--accent);
+  color: var(--on);
+  border-radius: 24px;
+}
+.sampleNav .broken {
+  background: #ffbc92;
+  color: #482413;
+}
+.miniResult {
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.demoAction {
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.demoAction button {
+  min-height: 44px;
+  font-weight: 580;
+}
+.demoAction small {
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.demoAction i {
+  width: 38px;
+  height: 23px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  padding: 3px;
+}
+.demoAction i:before {
+  content: '';
+  display: block;
+  width: 15px;
+  height: 15px;
+  background: var(--muted);
+  border-radius: 50%;
+  transition: transform 0.23s;
+}
+.demoAction [aria-checked='true'] i {
+  background: var(--accent);
+}
+.demoAction [aria-checked='true'] i:before {
+  transform: translateX(15px);
+  background: var(--on);
+}
+.terminal .transport {
+  margin: 0 auto 21px;
+  width: 100%;
+}
+/* Ask for consent in the reading flow, without covering the laptop. */
+.consentHost:not(:empty) {
+  padding-bottom: 15px;
+}
+.site .consentHost .visitChoice {
+  position: static;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr minmax(205px, 24%);
+  column-gap: 24px;
+  padding: 18px 24px;
+  max-height: none;
+  box-shadow: none;
+  background: var(--well);
+  overflow: visible;
+}
+.consentHost .visitChoice .panelTop {
+  justify-content: space-between;
+  grid-column: 1/-1;
+}
+.consentHost .visitChoice p {
+  margin: 6px 0;
+}
+.consentHost .visitChoice label,
+.consentHost .visitChoice input[type='text'] {
+  grid-column: 1;
+  margin: 6px 0;
+}
+.consentHost .visitBtns {
+  grid-column: 2;
+  grid-row: 2/4;
+  align-self: center;
+  margin: 0;
+}
+.consentHost .visitBtns button {
+  background: var(--bg);
+}
+@media (max-width: 1100px) and (min-width: 741px) {
+  .exhibit .visual {
+    aspect-ratio: 0.94;
+  }
+  .touring .machine {
+    transform-origin: center -12%;
+  }
+  .site .tourCopy p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 740px) {
+  .exhibit .visual {
+    max-width: 445px;
+    aspect-ratio: 1.27;
+    margin: 12px auto 0;
+  }
+  .exhibit .modelTag {
+    font-size: 9px;
+    top: 1%;
+    right: 0;
+  }
+  .exhibit .orbits {
+    width: 69%;
+    left: 15.5%;
+    top: 6%;
+  }
+  .showDock {
+    gap: 6px;
+    min-height: 50px;
+  }
+  .site .playTour,
+  .site .exhibit .machineLink {
+    font-size: 12px;
+    min-height: 43px;
+    padding: 0 13px;
+    gap: 6px;
+  }
+  .site .exhibit .machineLink svg:first-child {
+    display: none;
+  }
+  .site .tourCopy h3 {
+    font-size: 18px;
+    margin: 2px 0 5px;
+  }
+  .tourCopy {
+    position: static;
+    transform: none;
+    margin: 12px auto 0;
+    width: 100%;
+  }
+  .site .tourCopy p {
+    font-size: 13px;
+  }
+  .exhibit.touring .machine {
+    transform: scale(1);
+  }
+  .exhibit.touring .orbits {
+    transform: rotate(46deg);
+  }
+  .site .consentHost .visitChoice {
+    display: block;
+    padding: 16px;
+  }
+  .site .consentHost .visitChoice .panelTop {
+    display: flex;
+    font-size: 13px;
+  }
+  .consentHost .visitBtns {
+    margin-top: 12px;
+  }
+  .sampleNav span,
+  .sampleNav b {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .spec {
+    font-size: 12px;
+  }
+  .site .transport button:not(.segments button) {
+    flex-basis: 37px;
+  }
+  .site .heroFoot {
+    margin-top: 18px;
+  }
+  .site .heroGrid {
+    padding-bottom: 26px;
+  }
+}
+@media (max-width: 365px) {
+  .site .showDock button {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+  .site .transport button {
+    padding: 0;
+  }
+  .site .exhibit .machineLink svg {
+    display: none;
+  }
+  .sampleNav span,
+  .sampleNav b {
+    padding-inline: 8px;
+  }
+}
+.partLeader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+  filter: drop-shadow(0 1px 3px #0315196b);
+}
+.partLeader path {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  fill: none;
+  stroke-dasharray: 1;
+  animation: connect 0.6s ease-out both;
+}
+@keyframes connect {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.partLeader circle {
+  fill: #adf6da;
+  stroke: #0d4133;
+  stroke-width: 1.2;
+}
+.partLeader g:first-of-type circle + circle {
+  fill: none;
+  stroke: #adf6da;
+  stroke-width: 1.5;
+  animation: pingPart 1.2s 2 both;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes pingPart {
+  from {
+    transform: scale(0.52);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.65);
+    opacity: 0.08;
+  }
+}
+.partLeader text {
+  fill: #102321;
+  font:
+    600 12px var(--mono),
+    monospace;
+}
+.tourCopy {
+  overflow-wrap: anywhere;
+}
+.touring .showDock {
+  margin-top: 0;
+}
+@media (min-width: 741px) {
+  .exhibit.touring {
+    display: grid;
+    grid-template-rows: auto auto auto;
+  }
+  .exhibit.touring .tourCopy {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin: -138px auto 8px;
+    min-height: 130px;
+    grid-row: 2;
+  }
+  .exhibit.touring .showDock {
+    grid-row: 3;
+  }
+  .exhibit.touring .visual {
+    grid-row: 1;
+  }
+  .exhibit.touring .machine {
+    transform: scale(0.74) translateY(-4%);
+  }
+}
+@media (min-width: 741px) and (max-width: 1120px) {
+  .exhibit.touring .tourCopy {
+    margin-top: -109px;
+  }
+  .exhibit.touring .machine {
+    transform: scale(0.72) translateY(-3%);
+  }
+}
+@media (max-width: 740px) {
+  .tourCopy {
+    min-height: 142px;
+  }
+  .exhibit.touring .visual {
+    margin-bottom: 4px;
+  }
+  .exhibit .modelTag {
+    font-size: 8px;
+    top: 0;
+  }
+}
+.site .tags .jobTech {
+  gap: 4px;
+  font-size: 12px;
+  padding: 6px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.site .tags .jobTech:hover,
+.site .tags .jobTech:focus-visible {
+  color: var(--on);
+  background: var(--accent);
+}
+.site .card .tags .jobTech:hover,
+.site .card .tags .jobTech:focus-visible {
+  color: #fff;
+}
+.site .card .tags .jobTech {
+  animation: fadeLift 0.42s 0.1s backwards;
+}
+.showDock button {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .site .heroFoot {
+    padding-bottom: 12px;
+  }
+  .site .heroGrid {
+    row-gap: 32px;
+  }
+}
+@media (max-width: 740px) {
+  .site .heroGrid {
+    row-gap: 0;
+  }
+  .site .heroFoot {
+    margin-top: 26px;
+  }
+  .site .visitChoice {
+    scroll-margin-bottom: 110px;
+  }
+}

@@ -1,4 +1,5 @@
 'use client'
+import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { ChartNoAxesColumn, X } from 'lucide-react'
 const key = 'raf-stat-choice-1'
@@ -15,8 +16,9 @@ function current() {
   } catch {}
   return null
 }
-export default function TrafficConsent({ active, word, hidden }) {
-  const [choice, setChoice] = useState(null),
+export default function TrafficConsent({ active, word, hidden, host }) {
+  const [manual, manually] = useState(false),
+    [choice, setChoice] = useState(null),
     [open, setOpen] = useState(false),
     [named, setNamed] = useState(false),
     [blocked, block] = useState(false)
@@ -26,6 +28,7 @@ export default function TrafficConsent({ active, word, hidden }) {
       const p = current()
       block(privacy())
       setChoice(privacy() ? null : p)
+      manually(false)
       setOpen(!p && !privacy())
       setNamed(false)
       visit.current = null
@@ -127,83 +130,92 @@ export default function TrafficConsent({ active, word, hidden }) {
   }, [choice, active, blocked, hidden])
   return (
     <>
-      <button onClick={() => setOpen(true)}>
+      <button
+        onClick={() => {
+          manually(true)
+          setOpen(true)
+        }}
+      >
         <ChartNoAxesColumn size={15} />
         {word('Privasi statistik', 'Analytics privacy')}
       </button>
-      {open && !hidden && (
-        <form
-          className="visitChoice"
-          aria-label={word('Izin statistik', 'Analytics permission')}
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!blocked)
-              decide(true, named ? String(new FormData(e.currentTarget).get('name')).trim() : null)
-          }}
-        >
-          <div className="panelTop">
-            <strong>{word('Boleh saya menghitung kunjungan ini?', 'May I count your visit?')}</strong>
-            <button
-              type="button"
-              aria-label={word('Tutup', 'Close')}
-              onClick={() => {
-                setOpen(false)
-                setNamed(false)
-              }}
-            >
-              <X size={17} />
-            </button>
-          </div>
-          <p>
-            {blocked
-              ? word(
-                  'Sinyal privasi aktif. Statistik dinonaktifkan.',
-                  'Privacy signal detected. Analytics is off.',
-                )
-              : word(
-                  'Dengan izin Anda, saya menyimpan ID acak di browser dan mencatat bagian yang dibaca, kategori layar dan asal kunjungan selama 30 hari. Hanya saya yang melihat laporan. Ubah pilihan di bawah halaman.',
-                  'With permission, I store a random browser ID and record sections viewed, screen and referral categories for 30 days. Only I see the report. Change this in the footer.',
-                )}
-          </p>
-          {!blocked && (
-            <>
-              {choice?.id && (
-                <small>
-                  {word(
-                    'Pencatatan aktif. Menolak akan menghentikan pencatatan berikutnya.',
-                    'Enabled. Declining stops future tracking.',
+      {open &&
+        (!manual || !hidden) &&
+        (manual || host) &&
+        createPortal(
+          <form
+            className="visitChoice"
+            aria-label={word('Izin statistik', 'Analytics permission')}
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!blocked)
+                decide(true, named ? String(new FormData(e.currentTarget).get('name')).trim() : null)
+            }}
+          >
+            <div className="panelTop">
+              <strong>{word('Boleh saya menghitung kunjungan ini?', 'May I count your visit?')}</strong>
+              <button
+                type="button"
+                aria-label={word('Tutup', 'Close')}
+                onClick={() => {
+                  setOpen(false)
+                  setNamed(false)
+                }}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <p>
+              {blocked
+                ? word(
+                    'Sinyal privasi aktif. Statistik dinonaktifkan.',
+                    'Privacy signal detected. Analytics is off.',
+                  )
+                : word(
+                    'Dengan izin Anda, saya menyimpan ID acak di browser dan mencatat bagian yang dibaca, kategori layar dan asal kunjungan selama 30 hari. Hanya saya yang melihat laporan. Ubah pilihan di bawah halaman.',
+                    'With permission, I store a random browser ID and record sections viewed, screen and referral categories for 30 days. Only I see the report. Change this in the footer.',
                   )}
-                </small>
-              )}
-              <label>
-                <input type="checkbox" checked={named} onChange={(e) => setNamed(e.target.checked)} />
-                {word(
-                  'Sertakan nama panggilan untuk kunjungan ini saja',
-                  'Share my nickname for this visit only',
+            </p>
+            {!blocked && (
+              <>
+                {choice?.id && (
+                  <small>
+                    {word(
+                      'Pencatatan aktif. Menolak akan menghentikan pencatatan berikutnya.',
+                      'Enabled. Declining stops future tracking.',
+                    )}
+                  </small>
                 )}
-              </label>
-              {named && (
-                <input
-                  type="text"
-                  autoComplete="off"
-                  required
-                  name="name"
-                  maxLength={40}
-                  pattern=".*\S.*"
-                  aria-label={word('Nama panggilan', 'Nickname')}
-                  placeholder={word('Nama panggilan', 'Nickname')}
-                />
-              )}
-              <div className="visitBtns">
-                <button type="button" onClick={() => decide(false)}>
-                  {word('Tolak', 'Decline')}
-                </button>
-                <button type="submit">{word('Izinkan', 'Allow')}</button>
-              </div>
-            </>
-          )}
-        </form>
-      )}
+                <label>
+                  <input type="checkbox" checked={named} onChange={(e) => setNamed(e.target.checked)} />
+                  {word(
+                    'Sertakan nama panggilan untuk kunjungan ini saja',
+                    'Share my nickname for this visit only',
+                  )}
+                </label>
+                {named && (
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    required
+                    name="name"
+                    maxLength={40}
+                    pattern=".*\S.*"
+                    aria-label={word('Nama panggilan', 'Nickname')}
+                    placeholder={word('Nama panggilan', 'Nickname')}
+                  />
+                )}
+                <div className="visitBtns">
+                  <button type="button" onClick={() => decide(false)}>
+                    {word('Tolak', 'Decline')}
+                  </button>
+                  <button type="submit">{word('Izinkan', 'Allow')}</button>
+                </div>
+              </>
+            )}
+          </form>,
+          manual ? host?.closest('.site') || document.body : host,
+        )}
     </>
   )
 }

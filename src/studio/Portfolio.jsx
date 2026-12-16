@@ -42,8 +42,10 @@ import {
   Globe,
   Download,
   PanelTop,
-  Boxes,
 } from 'lucide-react'
+import Showcase, { Transport, useSequence } from './Playback'
+import Demo from './Demo'
+import './interactions.css'
 import Machine, { ids } from './Machine'
 import { show, link, split } from './model'
 const motionSetting = '(prefers-reduced-motion: reduce)'
@@ -102,7 +104,7 @@ function years(jobs) {
   }
   return Math.floor(total / 31557600000)
 }
-function Hero({ go, modal, explore }) {
+function Hero({ go, modal, explore, blocked }) {
   const { s, t, d, calm, word } = useText(),
     roles = split(t(s, 'roles')),
     [index, change] = useState(0)
@@ -115,6 +117,7 @@ function Hero({ go, modal, explore }) {
   useEffect(() => {
     if (
       calm ||
+      window.matchMedia('(max-width:740px)').matches ||
       d.sections[d.sections.findIndex((x) => x.id === 'home') + 1]?.id !== 'about' ||
       !link(s.avatar)
     )
@@ -179,6 +182,7 @@ function Hero({ go, modal, explore }) {
             {[...focus].map((ch, i) => (
               <M.b
                 key={i}
+                style={{ '--letter': i }}
                 onPointerMove={(e) => {
                   if (!calm && e.pointerType === 'mouse') move(i)
                 }}
@@ -224,18 +228,7 @@ function Hero({ go, modal, explore }) {
           </button>
         </div>
       </div>
-      <div className="visual">
-        <div className="orbits" />
-        <span className="micro modelTag">01 / {word('SISTEM', 'SYSTEM')}</span>
-        <Machine lightweight={calm || s.effect === 'flat'} />
-        {d.parts.length > 0 && (
-          <button className="machineLink" onClick={explore}>
-            <Boxes size={16} />
-            {t(s, 'explore') || word('Jelajahi keahlian', 'Explore skills')}
-            <ArrowUpRight size={15} />
-          </button>
-        )}
-      </div>
+      <Showcase {...{ d, s, t, calm, word, explore, role, blocked }} />
       <div className="heroFoot">
         <div className="tech">
           {split(s.languages).map((x) => (
@@ -251,8 +244,8 @@ function Hero({ go, modal, explore }) {
     </div>
   )
 }
-function Job({ j, brief = false }) {
-  const { t, fmt, word } = useText()
+function Job({ j, brief = false, modal }) {
+  const { t, fmt, word, d } = useText()
   return (
     <>
       <div className="micro">
@@ -271,7 +264,23 @@ function Job({ j, brief = false }) {
             ))}
         </ul>
       )}
-      <Tags items={split(j.tags)} />
+      {modal ? (
+        <div className="tags">
+          {split(j.tags).map((tag, i) => {
+            const skill = d.skills.find((x) => x.title.toLowerCase() === tag.toLowerCase())
+            return skill ? (
+              <button key={i} className="jobTech" onClick={() => modal({ type: 'skill', x: skill })}>
+                {tag}
+                <ArrowUpRight size={11} />
+              </button>
+            ) : (
+              <span key={i}>{tag}</span>
+            )
+          })}
+        </div>
+      ) : (
+        <Tags items={split(j.tags)} />
+      )}
     </>
   )
 }
@@ -303,7 +312,7 @@ function Career({ modal }) {
         <div className="stack">
           {jobs.map((x) => (
             <article key={x.id}>
-              <Job j={x} />
+              <Job j={x} modal={modal} />
             </article>
           ))}
         </div>
@@ -330,11 +339,18 @@ function Career({ modal }) {
                 if (Math.abs(p.offset.x) > 50)
                   set((idx + (p.offset.x < 0 ? 1 : -1) + jobs.length) % jobs.length)
               }}
-              initial={calm ? false : { opacity: 0.4, rotate: -3, y: -12 }}
-              animate={{ opacity: 1, rotate: 0, y: 0 }}
+              initial={
+                calm ? false : { opacity: 0.5, rotate: -4, rotateY: -12, scale: 0.95, x: 34, y: -18 }
+              }
+              animate={{ opacity: 1, rotate: 0, rotateY: 0, scale: 1, x: 0, y: 0 }}
               transition={ease}
             >
-              <Job j={j} brief />
+              <div className="jobIndex" aria-hidden="true">
+                {jobs.map((job, i) => (
+                  <i key={job.id} data-active={idx === i} />
+                ))}
+              </div>
+              <Job j={j} brief modal={modal} />
               <button className="sub" onClick={() => modal({ type: 'job', j })}>
                 {t(s, 'readMore') || word('Baca selengkapnya', 'Read more')}
                 <Plus size={17} />
@@ -358,6 +374,7 @@ function Skills({ modal, exploreCount }) {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          if (exploreCount.id) select(exploreCount.id)
           pointed(true)
           toggle(true)
           observer.disconnect()
@@ -480,10 +497,11 @@ function Skills({ modal, exploreCount }) {
     </>
   )
 }
-function AI() {
-  const { d, t, s, word } = useText(),
+function AI({ blocked }) {
+  const { d, t, s, word, calm } = useText(),
     [tool, set] = useState(0),
-    [step, choose] = useState(0),
+    { attach, ...player } = useSequence(d.steps.length, calm, blocked),
+    { index: step, seek: choose } = player,
     a = d.ai[tool] || d.ai[0],
     p = d.steps[step] || d.steps[0]
   if (!a) return null
@@ -493,7 +511,14 @@ function AI() {
         <p className="lead">{t(s, 'aiIntro')}</p>
         <div className="switch">
           {d.ai.map((x, i) => (
-            <button aria-pressed={a === x} key={x.id} onClick={() => set(i)}>
+            <button
+              aria-pressed={a === x}
+              key={x.id}
+              onClick={() => {
+                player.pause()
+                set(i)
+              }}
+            >
               {x === a && <M.span layoutId="ai-indicator" transition={ease} />}
               <b>{x.title}</b>
             </button>
@@ -505,7 +530,7 @@ function AI() {
           <p>{t(a, 'body')}</p>
         </M.div>
       </div>
-      <div className="terminal">
+      <div className="terminal" ref={attach}>
         <div className="tabs">
           {d.steps.map((x, i) => (
             <button key={x.id} aria-pressed={x === p} onClick={() => choose(i)}>
@@ -515,50 +540,21 @@ function AI() {
           ))}
         </div>
         {p && (
-          <M.div
-            key={p.id + a.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18 }}
-          >
-            <div className={'diagram ' + p.id} aria-hidden>
-              {p.id === 'test' ? (
-                <div className="tinyNav">
-                  <span>{word('Beranda', 'Home')}</span>
-                  <M.b initial={{ width: 0 }} animate={{ width: 66 }}>
-                    {word('Karya', 'Work')}
-                  </M.b>
-                  <span>{word('Profil', 'Profile')}</span>
-                </div>
-              ) : p.id === 'design' ? (
-                <div className="wire">
-                  <i />
-                  <b />
-                  <i />
-                </div>
-              ) : (
-                <div className="lines">
-                  {[77, 55, 83, 46, 65].map((w, i) => (
-                    <M.i
-                      key={w}
-                      initial={{ width: 0 }}
-                      animate={{ width: w + '%' }}
-                      transition={{ delay: i * 0.06 }}
-                    />
-                  ))}
-                </div>
-              )}
+          <>
+            <Demo step={p.id} word={word} pause={player.pause} playing={player.playing} calm={calm} />
+            <Transport player={player} items={d.steps} word={word} label={(x) => t(x)} calm={calm} />
+            <div className="stepCopy" key={p.id + a.id} aria-live="polite">
+              <span className="micro">
+                {a.title} / {t(p, 'title')}
+              </span>
+              <p>
+                {t(
+                  d.blocks.find((x) => x.tool === a.id && x.step === p.id),
+                  'body',
+                ) || t(p, 'body')}
+              </p>
             </div>
-            <span className="micro">
-              {a.title} / {t(p, 'title')}
-            </span>
-            <p>
-              {t(
-                d.blocks.find((x) => x.tool === a.id && x.step === p.id),
-                'body',
-              ) || t(p, 'body')}
-            </p>
-          </M.div>
+          </>
         )}
       </div>
     </div>
@@ -699,7 +695,7 @@ function About() {
           {link(s.avatar) ? (
             <M.img
               className="portrait"
-              initial={{ clipPath: 'inset(0 0 100% 0)' }}
+              initial={calm ? false : { clipPath: 'inset(0 0 100% 0)' }}
               whileInView={{ clipPath: 'inset(0 0 0% 0)' }}
               viewport={{ once: true }}
               src={s.avatar}
@@ -755,7 +751,7 @@ function Blocks({ id }) {
     ))
 }
 function Panel({ state, close, go, modal }) {
-  const { d, s, word, t } = useText(),
+  const { d, s, word, t, calm } = useText(),
     { type, x, j } = state,
     ref = useRef(null),
     [query, search] = useState('')
@@ -788,9 +784,9 @@ function Panel({ state, close, go, modal }) {
       <M.div
         key={type + (x?.id || j?.id || '')}
         className="panel"
-        initial={{ opacity: 0, y: 30 }}
+        initial={calm ? false : { opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 16 }}
+        exit={calm ? undefined : { opacity: 0, y: 16 }}
       >
         <div className="panelTop">
           <span className="micro">
@@ -1024,6 +1020,7 @@ export default function Portfolio({ data, updated, preview = false }) {
     [exploreCount, exploreAgain] = useState(0),
     [offline, off] = useState(false),
     [reconnected, reconnect] = useState(false),
+    [consentHost, placeConsent] = useState(null),
     [upgrade, install] = useState(null)
   const calm =
     useSyncExternalStore(
@@ -1300,11 +1297,17 @@ export default function Portfolio({ data, updated, preview = false }) {
                   <div className="wrap">
                     {!home && (
                       <>
-                        <div className="micro chapter">
+                        <M.div
+                          className="micro chapter"
+                          initial={false}
+                          whileInView={calm ? undefined : { x: [-12, 0], opacity: [0.3, 1] }}
+                          viewport={{ once: true }}
+                          transition={{ duration: 0.45 }}
+                        >
                           <span>
                             {String(i).padStart(2, '0')} / {t(z, 'label')}
                           </span>
-                        </div>
+                        </M.div>
                         <M.h2
                           initial={false}
                           whileInView={calm ? undefined : { y: [14, 0] }}
@@ -1320,14 +1323,16 @@ export default function Portfolio({ data, updated, preview = false }) {
                         modal={modal}
                         go={go}
                         exploreCount={exploreCount}
-                        explore={() => {
-                          exploreAgain((n) => n + 1)
+                        blocked={!!dialog}
+                        explore={(id) => {
+                          exploreAgain({ id })
                           go('skills')
                         }}
                       />
                     )}
                     <Blocks id={z.id} />
                   </div>
+                  {home && !preview && <div className="wrap consentHost" ref={placeConsent} />}
                 </section>
               )
             })}
@@ -1337,7 +1342,14 @@ export default function Portfolio({ data, updated, preview = false }) {
               © {new Date().getFullYear()} {s.fullName}
             </span>
             <span>{t(s, 'footer')}</span>
-            {!preview && <TrafficConsent active={active} word={word} hidden={!!dialog || !!upgrade} />}
+            {!preview && (
+              <TrafficConsent
+                host={consentHost}
+                active={active}
+                word={word}
+                hidden={!!dialog || !!upgrade}
+              />
+            )}
             <button onClick={() => go(d.sections[0]?.id)}>
               ↑ {t(s, 'toTop') || word('Ke atas', 'Back to top')}
             </button>

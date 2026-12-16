@@ -6,6 +6,7 @@ Uses only public data. Never submits the login form or edits the CMS.
 """
 
 import argparse
+import re
 import os
 from playwright.sync_api import sync_playwright, expect
 
@@ -62,7 +63,7 @@ def check(page, url, engine):
         loc("dialog[open] .panelTop button").tap()
         unlocked()
 
-    loc(".visual .machineLink").tap()
+    loc(".showDock .machineLink").tap()
     expect(loc(".pin:visible")).to_have_count(7)
     page.wait_for_timeout(1000)
     for pin in loc(".pin").all():
@@ -178,10 +179,58 @@ def check(page, url, engine):
     assert not errors, errors
 
 
+def check_playback(page):
+    q = page.locator
+    page.evaluate("scrollTo(0,0)")
+    page.wait_for_timeout(600)
+    q(".playTour").click()
+    steps = q(".showDock .segments button")
+    expect(steps).to_have_count(7)
+    expect(steps.nth(1)).to_have_attribute("aria-current","step", timeout=10000)
+    q(".showDock .runTour").click()
+    for i in range(7):
+        steps.nth(i).click()
+        expect(steps.nth(i)).to_have_attribute("aria-current", "step")
+        expect(q(".tourCopy p")).not_to_be_empty()
+        if q(".exhibit canvas").count():
+            expect(q(".partLeader path")).to_have_attribute("d", re.compile("^M"))
+    steps.nth(2).click()
+    q(".tourCopy .sub").click()
+    expect(q('.pin[data-part="cpu"]')).to_have_attribute("aria-pressed","true",timeout=10000)
+    page.wait_for_timeout(950)
+    q('.deck .jobTech').first.click()
+    expect(q("dialog h2")).to_be_visible()
+    q("dialog .panelTop button").click()
+    expect(q("dialog[open]")).to_have_count(0)
+    q("#ai .tabs button").nth(1).click()
+    q(".demoAction button").click()
+    expect(q(".sampleNav b")).to_be_visible()
+    q("#ai .tabs button").nth(3).click()
+    expect(q(".sampleNav .broken")).to_be_visible()
+    q(".demoAction button").click()
+    expect(q(".sampleNav b")).to_have_count(0)
+    q("#ai .tabs button").last.click()
+    q(".demoAction button").click()
+    expect(q(".sampleNav b")).to_be_visible()
+    q(".terminal .runTour").click()
+    expect(q(".demoAction button")).to_have_attribute("aria-checked","false")
+    expect(q(".demoAction button")).to_have_attribute("aria-checked","true")
+    expect(q(".terminal .runTour")).to_have_attribute("aria-label","Putar ulang",timeout=7800)
+    page.emulate_media(reduced_motion="reduce")
+    expect(q(".runTour")).to_have_count(0)
+    expect(q(".machine canvas")).to_have_count(0)
+    q(".showDock .transport > button").last.click()
+    q(".playTour").click()
+    steps.nth(4).click()
+    expect(steps.nth(4)).to_have_attribute("aria-current","step")
+    print("PASS: tour, component links, job skills, AI simulation, replay and reduced motion",flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", choices=["chromium", "webkit"], default="chromium")
     parser.add_argument("--url", default="https://rifqialfaridzi.vercel.app/")
+    parser.add_argument("--playback", action="store_true", help="Test interactive tours using the current seven laptop parts and five AI stages")
     args = parser.parse_args()
     with sync_playwright() as pw:
         options = {}
@@ -194,6 +243,10 @@ if __name__ == "__main__":
             viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
         )
         try:
-            check(page, args.url.rstrip("/") + "/", args.engine)
+            if args.playback:
+                page.goto(args.url,wait_until="domcontentloaded",timeout=70000)
+                check_playback(page)
+            else:
+                check(page, args.url.rstrip("/") + "/", args.engine)
         finally:
             browser.close()

@@ -1,4 +1,4 @@
-const VERSION = 'raf-public-v2-4'
+const VERSION = 'raf-public-v2-5'
 async function prune(c) {
   const assets = (await c.keys()).filter((r) => new URL(r.url).pathname.startsWith('/_next/static/'))
   await Promise.all(assets.slice(0, Math.max(0, assets.length - 96)).map((r) => c.delete(r)))

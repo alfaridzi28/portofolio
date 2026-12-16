@@ -2,7 +2,7 @@
 import { useId, useRef, useState, useEffect, useLayoutEffect } from 'react'
 
 export const ids = ['screen', 'keys', 'cpu', 'disk', 'wifi', 'board', 'shell']
-function Still({ open, active, select, labels }) {
+function Still({ open, active, select, labels, art }) {
   const id = useId()
   return (
     <svg className="still" viewBox="0 0 540 480" aria-hidden="true">
@@ -22,7 +22,7 @@ function Still({ open, active, select, labels }) {
           onClick={() => open && select?.(ids[i])}
           style={{
             transform: 'translateY(' + (open ? [-95, -45, 10, 10, 10, 65, 120][i] : 0) + 'px)',
-            opacity: active && active !== ids[i] ? 0.55 : 1,
+            opacity: open && active && active !== ids[i] ? 0.55 : 1,
           }}
         >
           <title>{labels?.[i]}</title>
@@ -49,7 +49,7 @@ function Still({ open, active, select, labels }) {
                 />
               ))}
               <text x="32" y="86" fill="white" fontSize="52" fontWeight="800">
-                RAF.
+                {(art?.mark || 'RAF').slice(0, 5)}.
               </text>
             </g>
           ) : (
@@ -92,14 +92,22 @@ export default function Machine({
   available = ids,
   lightweight = false,
   art,
-  pose = 0,
+  showcase = false,
+  badge,
+  start,
+  pause,
+  rotationLabel,
+  onFallback,
 }) {
   const root = useRef(null),
     [ready, setReady] = useState(false),
     [fallback, setFallback] = useState(false),
-    config = useRef({})
+    config = useRef({}),
+    [pose, turn] = useState(0),
+    drag = useRef(null),
+    moved = useRef(false)
   useLayoutEffect(() => {
-    config.current = { open, active, select, art, pose }
+    config.current = { open, active, select, art, pose, showcase, moved }
   })
   useEffect(() => {
     if (lightweight || fallback || !root.current || matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -108,7 +116,10 @@ export default function Machine({
     let stop,
       ended = false
     const fail = () => {
-      if (!ended) setFallback(true)
+      if (!ended) {
+        setFallback(true)
+        onFallback?.(true)
+      }
     }
     const watch = new IntersectionObserver(
       ([entry]) => {
@@ -128,13 +139,92 @@ export default function Machine({
       watch.disconnect()
       stop?.()
     }
-  }, [lightweight, fallback])
+  }, [lightweight, fallback, onFallback])
+  useEffect(() => {
+    if (!showcase) return
+    const id = requestAnimationFrame(() => turn(0))
+    return () => cancelAnimationFrame(id)
+  }, [showcase, active, open])
+  const canTurn = showcase && !lightweight && !fallback && ready
+  function rotate(value) {
+    pause?.()
+    turn(Math.max(-54, Math.min(96, Math.round(value))))
+  }
+  const controls = showcase
+    ? {
+        onPointerDown(e) {
+          moved.current = false
+          if (!canTurn || !e.isPrimary || e.button !== 0) return
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, pose }
+        },
+        onPointerMove(e) {
+          const d = drag.current
+          if (!d || d.id !== e.pointerId) return
+          const delta = e.clientX - d.x
+          if (!moved.current) {
+            if (Math.abs(e.clientY - d.y) > Math.abs(delta) + 5) {
+              drag.current = null
+              return
+            }
+            if (Math.abs(delta) < 6) return
+            e.currentTarget.setPointerCapture(e.pointerId)
+            moved.current = true
+          }
+          rotate(d.pose + (delta * 170) / e.currentTarget.clientWidth)
+        },
+        onPointerUp() {
+          drag.current = null
+        },
+        onPointerCancel() {
+          drag.current = null
+          moved.current = true
+        },
+        onClick() {
+          if (!moved.current && !open) start?.()
+        },
+      }
+    : {}
   return (
-    <div className={'machine ' + (open ? 'opened' : '')} ref={root}>
+    <div
+      className={'machine ' + (open ? 'opened' : '')}
+      ref={root}
+      data-pose={pose}
+      data-caption={art?.caption}
+      {...controls}
+    >
+      {canTurn && open && (
+        <svg className="partLeader" key={active} aria-hidden="true">
+          <path pathLength="1" />
+          <g>
+            <circle r="4" />
+            <circle r="10" />
+          </g>
+          <g>
+            <circle r="14" />
+            <text dy="4" textAnchor="middle">
+              {String(badge).padStart(2, '0')}
+            </text>
+          </g>
+        </svg>
+      )}
+      {canTurn && (
+        <input
+          className="rotateAngle"
+          type="range"
+          min="-54"
+          max="96"
+          value={pose}
+          aria-label={rotationLabel}
+          onChange={(e) => rotate(+e.target.value)}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        />
+      )}
       {(!ready || fallback || lightweight) && (
-        <Still open={open} active={active} select={select} labels={labels} />
+        <Still art={art} open={open} active={active} select={select} labels={labels} />
       )}
       {open &&
+        !showcase &&
         ids.map((id, i) => (
           <button
             key={id + (fallback || lightweight ? '-flat' : '-3d')}
