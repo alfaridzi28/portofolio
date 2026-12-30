@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { BookOpen, ChartNoAxesCombined, Gauge, SquarePen, KeyRound } from 'lucide-react'
+import { BriefcaseBusiness, BookOpen, ChartNoAxesCombined, Gauge, SquarePen, KeyRound } from 'lucide-react'
 const pages = [
   ['dashboard', 'Konten', SquarePen],
+  ['lamaran', 'Lamaran', BriefcaseBusiness],
   ['dokumentasi', 'Dokumentasi', BookOpen],
   ['trafik', 'Trafik', ChartNoAxesCombined],
   ['koneksi', 'Koneksi', Gauge],

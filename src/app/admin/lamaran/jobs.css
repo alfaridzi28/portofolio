@@ -1,0 +1,42 @@
+.jobTools, .jobLine, .jobLinks, .jobDesk button, .jobDesk a, .jobDesk summary, .jobTools label {
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+}
+.jobDesk :is(button,select,input,textarea), .jobTools label {
+  padding:10px 14px; border-radius:13px; border:1px solid var(--edge);
+  background:var(--pane); font-size:16px; color:var(--ink); min-height:44px;
+}
+.jobDesk button {font-size:14px; justify-content:center}
+.jobDesk .jobMain, .jobDesk button:hover {background:var(--accent);color:var(--on)}
+.jobTools label {flex:1 1 260px; padding:0 12px; min-width:0}
+.jobTools input {flex:1; border:none; padding:9px 0; min-width:0}
+.jobTools select {max-width:100%; flex:1 0 170px}
+.jobLine {font-size:13px;color:var(--muted);margin-bottom:12px}
+.jobLine button {margin-left:auto}
+.jobTag, .jobCard .due {background:var(--spot); color:var(--accent);padding:5px 12px;border-radius:10px;font-weight:600}
+.jobCard h2 {margin-bottom:6px}
+.jobContact,.jobFields,.jobCard dl {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.jobContact {background:var(--bg);padding:14px 18px;border-radius:13px}
+.jobCard small,.jobCard dt {display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.jobLinks {gap:20px}
+.jobCard :is(a,summary){min-height:44px;color:var(--accent);font-weight:600}
+.jobLinks a:hover {text-decoration:underline}
+.jobCard summary {border-top:1px solid var(--edge);justify-content:space-between;margin-top:10px}
+.jobCard details[open] summary svg {transform:rotate(180deg)}
+.jobCard dd {white-space:pre-wrap}
+.jobCard ol {margin-top:16px;border-left:2px solid var(--accent);padding-left:14px}
+.jobCard li {flex-wrap:wrap;font-size:14px;gap:10px}
+.jobEditor {width:min(92vw,750px);max-height:88dvh;border:1px solid var(--edge);margin:auto;background:var(--bg);color:var(--ink);border-radius:22px;padding:22px 22px 0;overscroll-behavior:contain}
+.jobEditor::backdrop {background:rgb(9 27 31 / 60%);backdrop-filter:blur(4px)}
+.jobFields label {font-size:14px;font-weight:500;min-width:0}
+.jobFields :is(input,textarea,select) {display:block;width:100%;min-width:0;margin-top:5px;font-weight:400;scroll-margin-bottom:130px}
+.jobWide {grid-column:1/-1}
+.jobEditor footer {position:sticky;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:14px 0;background:var(--bg);margin-top:14px;border-top:1px solid var(--edge)}
+.jobEditor [role=alert]{flex-basis:100%;margin:0;color:var(--ink);font-weight:600}
+@media(max-width:640px){
+  .jobDesk .ownerStats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+  .jobDesk .ownerStats article {margin:0;padding:14px}
+  .jobContact,.jobFields,.jobCard dl {grid-template-columns:minmax(0,1fr)}
+  .jobTools label {flex-basis:100%}
+  .jobEditor {padding:16px 16px 0}
+  .jobLine button {padding:8px}
+}

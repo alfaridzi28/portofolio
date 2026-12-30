@@ -9,6 +9,12 @@ const chapters = [
     'Untuk kunjungan berikutnya, gunakan email, sandi, lalu OTP. Buka Akun untuk mengganti sandi. Pasangkan perangkat lain lewat Konten → Perangkat cadangan sebelum berganti ponsel. Jangan bagikan QR, kunci, kode undangan, atau OTP.',
   ],
   [
+    'Lamaran pribadi',
+    'Buka Lamaran setelah login dan OTP. Cari nama perusahaan, posisi, email atau nomor penelepon. Nomor lokal 08 dan +62 sama-sama bisa dicari. Kontak umum terpisah dari nomor rekrutmen. Periksa sumber sebelum membagikan dokumen.',
+    'Buka Detail untuk melihat profil perusahaan, kecocokan, persiapan, bukti dan riwayat status. Ubah untuk mencatat nama, nomor dan waktu wawancara dalam WIB. Saat mendapat kontak baru, simpan sumbernya di catatan. Tandai Gagal kirim jika email dikembalikan.',
+    'Tambah atau Ubah hanya menyimpan catatan. Pengiriman lamaran dilakukan terpisah. Arsip menyembunyikan entri dari daftar aktif. Tanggal tindak lanjut hanya pengingat di sini. Balasan Gmail dan WhatsApp tidak masuk otomatis. Data tidak ikut Terbitkan.',
+  ],
+  [
     'Menyunting dan menerbitkan',
     'Di Konten, pilih Profil & tampilan untuk mengubah nama, teks, foto, bahasa pemrograman, animasi, judul SEO, dan deskripsi. Lengkapi kolom Inggris bila diperlukan. Teks utama dipakai jika terjemahan kosong.',
     'Simpan menyimpan draf. Tunggu status Draf tersimpan sebelum pindah menu superadmin. Pilih Pratinjau untuk memeriksa hasil, lalu Terbitkan dan konfirmasi. Semua item aktif ikut terbit. Item Draf dan Arsip tidak ditampilkan.',

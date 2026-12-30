@@ -166,7 +166,7 @@ def check(page, url, engine):
         flush=True,
     )
     if "localhost" not in url:
-        for path in ["dashboard", "dokumentasi", "koneksi", "akun", "trafik"]:
+        for path in ["dashboard", "lamaran", "dokumentasi", "koneksi", "akun", "trafik"]:
             res = page.request.get(url + "admin/" + path, max_redirects=0)
             assert res.status in (302, 303, 307, 308), (path, res.status)
             assert res.headers["location"].endswith("/admin/login")
