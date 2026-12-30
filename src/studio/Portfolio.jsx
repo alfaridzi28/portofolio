@@ -15,6 +15,8 @@ import {
 import { useTheme } from 'next-themes'
 import { motion as M, AnimatePresence, MotionConfig, useScroll } from 'motion/react'
 import {
+  Play,
+  Pause,
   ArrowUpRight,
   ArrowDown,
   ArrowLeft,
@@ -500,13 +502,19 @@ function Skills({ modal, exploreCount }) {
 function AI({ blocked }) {
   const { d, t, s, word, calm } = useText(),
     [tool, set] = useState(0),
-    { attach, ...player } = useSequence(d.steps.length, calm, blocked),
+    { attach, node, ...player } = useSequence(d.steps.length, calm, blocked),
     { index: step, seek: choose } = player,
     a = d.ai[tool] || d.ai[0],
     p = d.steps[step] || d.steps[0]
   if (!a) return null
+  function demonstrate() {
+    if (calm) choose(0)
+    else player.play(!player.playing)
+    if (!player.playing && node && node.getBoundingClientRect().bottom > window.innerHeight - 85)
+      node.scrollIntoView({ block: 'center', behavior: calm ? 'instant' : 'smooth' })
+  }
   return (
-    <div className="ai">
+    <div className="ai" data-tool={a.id}>
       <div>
         <p className="lead">{t(s, 'aiIntro')}</p>
         <div className="switch">
@@ -515,7 +523,11 @@ function AI({ blocked }) {
               aria-pressed={a === x}
               key={x.id}
               onClick={() => {
-                player.pause()
+                const target = d.steps.findIndex(
+                  (stage) => stage.id === (x.id === 'gemini' ? 'test' : 'code'),
+                )
+                if (target >= 0) choose(target)
+                else player.pause()
                 set(i)
               }}
             >
@@ -524,13 +536,36 @@ function AI({ blocked }) {
             </button>
           ))}
         </div>
-        <M.div className="aiIntro" key={a.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+        <M.div
+          className="aiIntro"
+          key={a.id}
+          initial={calm ? false : { opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.26 }}
+        >
           {a.sample && <span className="micro">{word('Simulasi', 'Simulation')}</span>}
           <h3>{t(a, 'heading')}</h3>
           <p>{t(a, 'body')}</p>
         </M.div>
+        {p && (
+          <button className="demoLaunch" onClick={demonstrate}>
+            {player.playing ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
+            {calm
+              ? word('Coba simulasi', 'Try the demo')
+              : player.playing
+                ? word('Jeda simulasi', 'Pause demo')
+                : player.finished
+                  ? word('Putar ulang', 'Replay')
+                  : word('Mainkan simulasi', 'Play demo')}
+            <span aria-hidden>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <i key={i} style={{ animationDelay: -i * 0.21 + 's' }} />
+              ))}
+            </span>
+          </button>
+        )}
       </div>
-      <div className="terminal" ref={attach}>
+      <div className="terminal" ref={attach} data-playing={player.playing}>
         <div className="tabs">
           {d.steps.map((x, i) => (
             <button key={x.id} aria-pressed={x === p} onClick={() => choose(i)}>
@@ -541,11 +576,18 @@ function AI({ blocked }) {
         </div>
         {p && (
           <>
-            <Demo step={p.id} word={word} pause={player.pause} playing={player.playing} calm={calm} />
+            <Demo
+              key={a.id}
+              step={p.id}
+              word={word}
+              pause={player.pause}
+              playing={player.playing}
+              calm={calm}
+            />
             <Transport player={player} items={d.steps} word={word} label={(x) => t(x)} calm={calm} />
             <div className="stepCopy" key={p.id + a.id} aria-live="polite">
               <span className="micro">
-                {a.title} / {t(p, 'title')}
+                {step + 1} / {d.steps.length} · {t(p, 'title')}
               </span>
               <p>
                 {t(

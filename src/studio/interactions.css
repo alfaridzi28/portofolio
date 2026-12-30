@@ -730,3 +730,113 @@
     scroll-margin-bottom: 110px;
   }
 }
+.ai[data-tool='gemini'] {
+  --accent: #265cab;
+  --spot: #d6eaff;
+}
+.dark .ai[data-tool='gemini'] {
+  --accent: #a6d3ff;
+  --spot: #173550;
+}
+.ai .terminal,
+.ai .switch button > span {
+  transition:
+    background-color 0.32s,
+    border-color 0.32s;
+}
+.ai .terminal[data-playing='true'] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
+}
+.ai .demoLaunch {
+  min-height: 44px;
+  margin-top: 23px;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.demoLaunch span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+}
+.demoLaunch i {
+  width: 2px;
+  height: 15px;
+  border-radius: 3px;
+  background: var(--accent);
+  transform: scaleY(0.44);
+}
+.demoLaunch i:nth-child(2n) {
+  transform: scaleY(0.88);
+}
+.ai:has([data-playing='true']) .demoLaunch i,
+.demoLaunch:hover i {
+  animation: signalBeat 0.66s ease-in-out infinite alternate;
+}
+@keyframes signalBeat {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1.25);
+  }
+}
+.windowBar {
+  position: relative;
+}
+.demoTrace {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+}
+.demoTrace i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: var(--accent);
+  transform-origin: left;
+  animation: traceStage 5.2s linear both;
+}
+@keyframes traceStage {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.demoStage code b {
+  display: inline-block;
+  color: var(--accent);
+}
+.site .switch button,
+.site .tabs button {
+  min-height: 44px;
+}
+.ai .tabs {
+  gap: 4px 10px;
+  justify-content: space-between;
+}
+.ai .tabs button {
+  font-size: clamp(11px, 1vw, 14px);
+}
+.ai .stepCopy p {
+  min-height: 5em;
+}
+@media (max-width: 740px) {
+  .ai .lead {
+    font-size: 16px;
+  }
+  .ai .terminal {
+    padding: 14px;
+  }
+  .ai .tabs {
+    gap: 4px 8px;
+  }
+  .ai .stepCopy p {
+    font-size: 14px;
+  }
+}

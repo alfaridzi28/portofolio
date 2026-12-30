@@ -25,8 +25,8 @@ export function useSequence(count, calm, blocked) {
     finish(false)
     set((next + count) % count)
   }
-  function play() {
-    if (finished) {
+  function play(restart = false) {
+    if (finished || restart === true) {
       set(0)
       finish(false)
     }
@@ -72,7 +72,7 @@ export function Transport({ player, items, word, label, close, calm }) {
   return (
     <div className="transport" role="group" aria-label={word('Kontrol tur', 'Tour controls')}>
       {!calm && (
-        <button className="runTour" aria-label={toggle} title={toggle} onClick={play}>
+        <button className="runTour" aria-label={toggle} title={toggle} onClick={() => play()}>
           <Icon size={15} fill={finished ? 'none' : 'currentColor'} />
         </button>
       )}

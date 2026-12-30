@@ -52,6 +52,9 @@ export default function Demo({ step, word, pause, calm, playing }) {
           <i />
           <i />
           <span>portfolio / {step}</span>
+          <div className="demoTrace" key={step + String(playing)}>
+            {playing && <i />}
+          </div>
         </div>
         <div className="demoStage" key={step}>
           {prd ? (
@@ -68,7 +71,14 @@ export default function Demo({ step, word, pause, calm, playing }) {
           ) : code ? (
             <code>
               <span>
-                const <em>published</em> = {live ? 1 : 0}
+                const <em>published</em> ={' '}
+                <M.b
+                  key={String(live)}
+                  initial={calm ? false : { opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  {live ? 1 : 0}
+                </M.b>
               </span>
               <span>
                 <em>if</em> (published &gt; 0) {'{'}

@@ -25,6 +25,7 @@ const chapters = [
     'Di Keahlian, periksa nama dan kategori. Di Komponen laptop, gunakan nama keahlian yang sama sebagai tag, dipisahkan koma. Uji Bongkar laptop, buka detail, tutup, lalu gulir ke bagian berikutnya.',
     'Mainkan tur di beranda mengikuti urutan Komponen laptop. Ubah judul, label dan deskripsi tiap komponen di sana. Buat deskripsi singkat agar nyaman dibaca saat tur berjalan. Di Profil & tampilan, pilih auto untuk 3D, flat untuk ilustrasi ringan, atau off untuk tur manual. Pengaturan gerak terbatas perangkat tetap diutamakan.',
     'Seret laptop ke samping untuk mengubah sudut. Pilih garis di kontrol tur untuk melompat ke komponen tertentu. Lihat teknologi membuka bagian Keahlian dengan komponen itu terpilih. Pada kartu Pengalaman, tag berpanah membuka detail keahlian dengan nama yang sama.',
+    'Di Alat AI, ceritakan cara Anda memakai Codex dan Gemini untuk vibe coding. Pilih Codex untuk membuka tahap Kode atau Gemini untuk membuka tahap Uji. Mainkan simulasi memulai contoh dari kebutuhan awal.',
     'Di simulasi menu Karya, tekan putar atau pilih tahap, kemudian coba sakelar Terbitkan contoh. Tahap Debugging menunjukkan cara memperbaiki menu yang muncul terlalu dini. Simulasi ini hanya berlangsung di layar pengunjung dan tidak mengubah draf atau terbitan.',
     'Gunakan Alat AI untuk Codex dan Gemini, Tahapan AI untuk alur kerja, lalu Blok & contoh AI untuk menghubungkan alat dengan tahap. Tandai materi ilustratif sebagai contoh.',
   ],
